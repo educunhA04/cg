@@ -1,10 +1,10 @@
 # CG 2024/2025
 
-## Group T0xG0y
+## Group T03G09
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
-| John Doe         | 201901010 | ...                |
-| Jane Doe         | 201901011 | ...                |
+| Rodrigo Gomes de Araújo            | 202205515 | up202205515@up.pt  |
+| Eduardo Martins Rodrigues da Cunha | 202207126 | up202207126@up.pt  |
 
 ----
 

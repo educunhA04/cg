@@ -28,6 +28,8 @@ export class MyScene extends CGFscene {
     this.diamond = new MyDiamond(this);
     this.triangle = new MyTriangle(this);
 
+    this.displayDiamond = true;
+    this.displayTriangle = true;
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -92,10 +94,8 @@ export class MyScene extends CGFscene {
     this.multMatrix(sca);
 
     // ---- BEGIN Primitive drawing section
-
-    if (this.triangle) this.triangle.display();
-    if (this.diamond) this.diamond.display();
-
+    if (this.displayTriangle) this.triangle.display();
+    if (this.displayDiamond) this.diamond.display();
 
     // ---- END Primitive drawing section
   }

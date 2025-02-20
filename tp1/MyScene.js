@@ -1,5 +1,6 @@
 import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js";
 import { MyDiamond } from "./MyDiamond.js";
+import { MyParallelogram } from "./MyParallelogram.js";
 import { MyTriangle } from "./MyTriangle.js";
 /**
  * MyScene
@@ -27,9 +28,13 @@ export class MyScene extends CGFscene {
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
     this.triangle = new MyTriangle(this);
+    this.parallelogram = new MyParallelogram(this);
+
 
     this.displayDiamond = true;
     this.displayTriangle = true;
+    this.displayParallelogram = true;
+
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -96,6 +101,8 @@ export class MyScene extends CGFscene {
     // ---- BEGIN Primitive drawing section
     if (this.displayTriangle) this.triangle.display();
     if (this.displayDiamond) this.diamond.display();
+    if (this.displayParallelogram) this.parallelogram.display();
+
 
     // ---- END Primitive drawing section
   }

@@ -1,12 +1,10 @@
 # CG 2024/2025
 
-## Group T0xG0y
+## Group T03G09
 
 ## TP 1 Notes
 
-(add your main observations/remarks about your experiments here, in a bulleted list, and remove this line. Some examples below)
+- In exercise 1 we had difficulties drawing the parallelogram to visualize it on both two sides as asked
 
-- In exercise 1 we observed X
-- In exercise 2 we had difficulties in Y
-
-![Screenshot 1](screenshots/cg-t0xgxx-tp1-n.png)
+- Screenshot of both Small triangle and Big triangle (exercise 2):
+![Screenshot 1](screenshots/cgra-t03g09-tp1-1.png)

@@ -32,19 +32,15 @@ export class MyScene extends CGFscene {
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
     this.triangle = new MyTriangle(this);
-    this.triangleSmall1 = new MyTriangleSmall(this);
-    this.triangleBig1 = new MyTriangleBig(this);
-    this.triangleSmall2 = new MyTriangleSmall(this);
-    this.triangleBig2 = new MyTriangleBig(this);
+    this.triangleSmall = new MyTriangleSmall(this);
+    this.triangleBig = new MyTriangleBig(this);
     this.parallelogram = new MyParallelogram(this);
 
 
     this.displayDiamond = true;
     this.displayTriangle = true;
-    this.displayTriangleSmall1 = true;
-    this.displayTriangleBig1 = true;
-    this.displayTriangleSmall2 = true;
-    this.displayTriangleBig2 = true;
+    this.displayTriangleSmall = true;
+    this.displayTriangleBig = true;
     this.displayParallelogram = true;
 
 
@@ -112,10 +108,8 @@ export class MyScene extends CGFscene {
 
     // ---- BEGIN Primitive drawing section
     if (this.displayTriangle) this.triangle.display();
-    if (this.displayTriangleSmall1) this.triangleSmall1.display();
-    if (this.displayTriangleBig1) this.triangleBig1.display();
-    if (this.displayTriangleSmall2) this.triangleSmall2.display();
-    if (this.displayTriangleBig2) this.triangleBig2.display();
+    if (this.displayTriangleSmall) this.triangleSmall.display();
+    if (this.displayTriangleBig) this.triangleBig.display();
     if (this.displayDiamond) this.diamond.display();
     if (this.displayParallelogram) this.parallelogram.display();
 

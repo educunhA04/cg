@@ -23,6 +23,12 @@ export class MyDiamond extends CGFobject {
 			0, 1, 2,
 			1, 3, 2
 		];
+		this.normals = [
+			0, 0, 1,
+			0, 0, 1,
+			0, 0, 1,
+			0, 0, 1,
+		];
 
 		//The defined indices (and corresponding vertices)
 		//will be read in groups of three to draw triangles
@@ -30,15 +36,5 @@ export class MyDiamond extends CGFobject {
 
 		this.initGLBuffers();
 	}
-	getSideLength() {
-		const x0 = this.vertices[0], y0 = this.vertices[1];
-		const x1 = this.vertices[3], y1 = this.vertices[4];
-		
-		const dx = x1 - x0;
-		const dy = y1 - y0;
-		
-		return Math.sqrt(dx * dx + dy * dy);
-	}
-
 }
 

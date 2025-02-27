@@ -113,18 +113,21 @@ export class MyScene extends CGFscene {
     // ---- BEGIN Primitive drawing section
     if (this.displayTriangle) {
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.rotate(90 * Math.PI / 180, 0, 0, 1);
       this.triangle.display();
       this.popMatrix();
     }
     if (this.displayTriangleSmall1) {
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.translate(-1, 0, 0);
       this.triangleSmall2.display();
       this.popMatrix();
     };
     if (this.displayTriangleBig1){
         this.pushMatrix();
+        this.translate(0,-Math.sqrt(8)/2,0);
         this.rotate(45 * Math.PI / 180, 0, 0, 1);
         this.translate(2, 0, 0);
         this.triangleBig1.display();
@@ -133,6 +136,7 @@ export class MyScene extends CGFscene {
     } 
     if (this.displayTriangleBig1){
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.rotate(315 * Math.PI / 180, 0, 0, 1);
       this.translate(-2, 0, 0);
       this.triangleBig1.display();
@@ -140,6 +144,7 @@ export class MyScene extends CGFscene {
     } 
     if (this.displayTriangleSmall2) {
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.translate(-1, 0, 0);
       this.translate((-Math.sqrt(2)),Math.sqrt(2)+2*Math.sqrt(2), 0);
       this.triangleSmall2.display();
@@ -147,6 +152,7 @@ export class MyScene extends CGFscene {
   }
     if (this.displayDiamond){
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.translate((-Math.sqrt(2)*3/2),Math.sqrt(2)/2+2*Math.sqrt(2), 0);
       this.rotate(45 * Math.PI / 180, 0, 0, 1);
       this.diamond.display();
@@ -154,6 +160,7 @@ export class MyScene extends CGFscene {
     }
     if (this.displayParallelogram) {
       this.pushMatrix();
+      this.translate(0,-Math.sqrt(8)/2,0);
       this.translate(Math.sqrt(2), 0, 0)
       this.translate(0, Math.sqrt(2)*2, 0);
       this.rotate(180 * Math.PI / 180, 0, 1, 0);

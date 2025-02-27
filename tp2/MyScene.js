@@ -175,10 +175,10 @@ export class MyScene extends CGFscene {
       this.setAmbient(1.0, 1.0, 0.0, 1.0);
       this.setDiffuse(1.0, 1.0, 0.0, 1.0);
       this.translate(0,-Math.sqrt(8)/2,0);
-      this.translate(Math.sqrt(2), 0, 0)
+      this.translate(Math.sqrt(2), 0, 0);
       this.translate(0, Math.sqrt(2)*2, 0);
-      this.rotate(180 * Math.PI / 180, 0, 1, 0);
-      this.rotate(135 * Math.PI / 180, 0, 0, 1);
+      this.rotate(45 * Math.PI / 180, 0, 0, 1);
+      this.scale(1,-1,1);
       this.parallelogram.display();
       this.popMatrix();
     }

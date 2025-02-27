@@ -100,12 +100,13 @@ export class MyScene extends CGFscene {
     ];
 
     this.multMatrix(sca);
-    
+    // ---- BEGIN Primitive drawing section
+
     this.pushMatrix();
     this.translate(0, -Math.sqrt(2), 0);
     this.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
     this.translate(2,0,0);    
-    this.setDiffuse(0.0, 0.0, 1.0, 1.0); // Azul
+    this.setDiffuse(1.0, 0.5, 0.0, 1.0); // Laranja
     this.triangleBig.display();
     this.popMatrix();
 
@@ -113,14 +114,14 @@ export class MyScene extends CGFscene {
     this.translate(0, -Math.sqrt(2), 0);
     this.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
     this.translate(-2,0,0);
-    this.setDiffuse(1.0, 0.5, 0.0, 1.0); // Laranja
+    this.setDiffuse(0.3, 0.9, 1.0, 1.0); // Azul
     this.triangleBig.display();
     this.popMatrix();
 
     this.pushMatrix();
     this.translate(0, -Math.sqrt(2), 0);
     this.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
-    this.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
+    this.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
     this.triangle.display();    
     this.popMatrix();
 
@@ -128,14 +129,15 @@ export class MyScene extends CGFscene {
     this.pushMatrix();
     this.translate(0, -Math.sqrt(2), 0);
     this.translate(-1,0,0);
-    this.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
+    this.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
     this.triangleSmall.display();
     this.popMatrix();
 
     this.pushMatrix();
     this.translate(0, -Math.sqrt(2), 0);
-    this.rotate(Math.PI,1,0,0);
-    this.rotate(3*Math.PI/4,0,0,1);
+    //this.rotate(Math.PI, 1, 0, 0);
+    this.scale(1, -1, 1); // Inverts the parallelogram vertically
+    this.rotate(3 * Math.PI / 4, 0, 0, 1);
     this.translate(-6,0,0);
     this.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
     this.parallelogram.display();
@@ -157,8 +159,6 @@ export class MyScene extends CGFscene {
     this.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
     this.triangleSmall.display();
     this.popMatrix();
-    // ---- BEGIN Primitive drawing section
-
 
     // ---- END Primitive drawing section
   }

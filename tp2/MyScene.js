@@ -102,45 +102,59 @@ export class MyScene extends CGFscene {
     this.multMatrix(sca);
     
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
     this.translate(2,0,0);    
+    this.setDiffuse(0.0, 0.0, 1.0, 1.0); // Azul
     this.triangleBig.display();
     this.popMatrix();
 
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
     this.translate(-2,0,0);
+    this.setDiffuse(1.0, 0.5, 0.0, 1.0); // Laranja
     this.triangleBig.display();
     this.popMatrix();
 
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
+    this.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
     this.triangle.display();    
     this.popMatrix();
 
 
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.translate(-1,0,0);
+    this.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
     this.triangleSmall.display();
     this.popMatrix();
 
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.rotate(Math.PI,1,0,0);
     this.rotate(3*Math.PI/4,0,0,1);
     this.translate(-6,0,0);
+    this.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
     this.parallelogram.display();
     this.popMatrix();
 
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
     this.rotate(Math.PI/4,0,0,1);
+    this.setDiffuse(0.0, 1.0, 0.0, 1.0); // Verde
     this.diamond.display();
     this.popMatrix();
 
     
     this.pushMatrix();
+    this.translate(0, -Math.sqrt(2), 0);
     this.translate(-1,0,0);
     this.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
+    this.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
     this.triangleSmall.display();
     this.popMatrix();
     // ---- BEGIN Primitive drawing section

@@ -32,20 +32,11 @@ export class MyScene extends CGFscene {
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
     this.triangle = new MyTriangle(this);
-    this.triangleSmall1 = new MyTriangleSmall(this);
-    this.triangleBig1 = new MyTriangleBig(this);
-    this.triangleSmall2 = new MyTriangleSmall(this);
-    this.triangleBig2 = new MyTriangleBig(this);
+    this.triangleSmall = new MyTriangleSmall(this);
+    this.triangleBig = new MyTriangleBig(this);
     this.parallelogram = new MyParallelogram(this);
 
 
-    this.displayDiamond = true;
-    this.displayTriangle = true;
-    this.displayTriangleSmall1 = true;
-    this.displayTriangleBig1 = true;
-    this.displayTriangleSmall2 = true;
-    this.displayTriangleBig2 = true;
-    this.displayParallelogram = true;
 
 
     //Objects connected to MyInterface
@@ -109,15 +100,50 @@ export class MyScene extends CGFscene {
     ];
 
     this.multMatrix(sca);
+    
+    this.pushMatrix();
+    this.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+    this.translate(2,0,0);    
+    this.triangleBig.display();
+    this.popMatrix();
 
+    this.pushMatrix();
+    this.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+    this.translate(-2,0,0);
+    this.triangleBig.display();
+    this.popMatrix();
+
+    this.pushMatrix();
+    this.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
+    this.triangle.display();    
+    this.popMatrix();
+
+
+    this.pushMatrix();
+    this.translate(-1,0,0);
+    this.triangleSmall.display();
+    this.popMatrix();
+
+    this.pushMatrix();
+    this.rotate(Math.PI,1,0,0);
+    this.rotate(3*Math.PI/4,0,0,1);
+    this.translate(-6,0,0);
+    this.parallelogram.display();
+    this.popMatrix();
+
+    this.pushMatrix();
+    this.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
+    this.rotate(Math.PI/4,0,0,1);
+    this.diamond.display();
+    this.popMatrix();
+
+    
+    this.pushMatrix();
+    this.translate(-1,0,0);
+    this.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
+    this.triangleSmall.display();
+    this.popMatrix();
     // ---- BEGIN Primitive drawing section
-    if (this.displayTriangle) this.triangle.display();
-    if (this.displayTriangleSmall1) this.triangleSmall1.display();
-    if (this.displayTriangleBig1) this.triangleBig1.display();
-    if (this.displayTriangleSmall2) this.triangleSmall2.display();
-    if (this.displayTriangleBig2) this.triangleBig2.display();
-    if (this.displayDiamond) this.diamond.display();
-    if (this.displayParallelogram) this.parallelogram.display();
 
 
     // ---- END Primitive drawing section

@@ -4,6 +4,7 @@ import { MyParallelogram } from "./MyParallelogram.js";
 import { MyTriangle } from "./MyTriangle.js";
 import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyTriangleBig } from "./MyTriangleBig.js";
+import { MyTangram } from "./MyTangram.js";
 
 
 /**
@@ -14,6 +15,7 @@ export class MyScene extends CGFscene {
   constructor() {
     super();
   }
+  
   init(application) {
     super.init(application);
     
@@ -35,9 +37,7 @@ export class MyScene extends CGFscene {
     this.triangleSmall = new MyTriangleSmall(this);
     this.triangleBig = new MyTriangleBig(this);
     this.parallelogram = new MyParallelogram(this);
-
-
-
+    this.tangram = new MyTangram(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -102,63 +102,8 @@ export class MyScene extends CGFscene {
     this.multMatrix(sca);
     // ---- BEGIN Primitive drawing section
 
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-    this.translate(2,0,0);    
-    this.setDiffuse(1.0, 0.5, 0.0, 1.0); // Laranja
-    this.triangleBig.display();
-    this.popMatrix();
+    this.tangram.display();
 
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-    this.translate(-2,0,0);
-    this.setDiffuse(0.3, 0.9, 1.0, 1.0); // Azul
-    this.triangleBig.display();
-    this.popMatrix();
-
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
-    this.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
-    this.triangle.display();    
-    this.popMatrix();
-
-
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.translate(-1,0,0);
-    this.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
-    this.triangleSmall.display();
-    this.popMatrix();
-
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    //this.rotate(Math.PI, 1, 0, 0);
-    this.scale(1, -1, 1); // Inverts the parallelogram vertically
-    this.rotate(3 * Math.PI / 4, 0, 0, 1);
-    this.translate(-6,0,0);
-    this.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
-    this.parallelogram.display();
-    this.popMatrix();
-
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
-    this.rotate(Math.PI/4,0,0,1);
-    this.setDiffuse(0.0, 1.0, 0.0, 1.0); // Verde
-    this.diamond.display();
-    this.popMatrix();
-
-    
-    this.pushMatrix();
-    this.translate(0, -Math.sqrt(2), 0);
-    this.translate(-1,0,0);
-    this.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
-    this.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
-    this.triangleSmall.display();
-    this.popMatrix();
 
     // ---- END Primitive drawing section
   }

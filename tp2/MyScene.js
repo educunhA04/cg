@@ -4,6 +4,7 @@ import { MyParallelogram } from "./MyParallelogram.js";
 import { MyTriangle } from "./MyTriangle.js";
 import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyTriangleBig } from "./MyTriangleBig.js";
+import { MyTangram } from "./MyTangram.js";
 
 
 /**
@@ -14,6 +15,7 @@ export class MyScene extends CGFscene {
   constructor() {
     super();
   }
+  
   init(application) {
     super.init(application);
     
@@ -32,21 +34,10 @@ export class MyScene extends CGFscene {
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
     this.triangle = new MyTriangle(this);
-    this.triangleSmall1 = new MyTriangleSmall(this);
-    this.triangleBig1 = new MyTriangleBig(this);
-    this.triangleSmall2 = new MyTriangleSmall(this);
-    this.triangleBig2 = new MyTriangleBig(this);
+    this.triangleSmall = new MyTriangleSmall(this);
+    this.triangleBig = new MyTriangleBig(this);
     this.parallelogram = new MyParallelogram(this);
-
-
-    this.displayDiamond = true;
-    this.displayTriangle = true;
-    this.displayTriangleSmall1 = true;
-    this.displayTriangleBig1 = true;
-    this.displayTriangleSmall2 = true;
-    this.displayTriangleBig2 = true;
-    this.displayParallelogram = true;
-
+    this.tangram = new MyTangram(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;
@@ -109,79 +100,9 @@ export class MyScene extends CGFscene {
     ];
 
     this.multMatrix(sca);
-
     // ---- BEGIN Primitive drawing section
-    if (this.displayTriangle) {
-      this.pushMatrix();
-      this.setAmbient(1.0, 0.4, 0.7, 1.0);
-      this.setDiffuse(1.0, 0.4, 0.7, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.rotate(90 * Math.PI / 180, 0, 0, 1);
-      this.triangle.display();
-      this.popMatrix();
-    }
-    if (this.displayTriangleSmall1) {
-      this.pushMatrix();
-      this.setAmbient(1.0, 0.0, 0.0, 1.0);
-      this.setDiffuse(1.0, 0.0, 0.0, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.translate(-1, 0, 0);
-      this.triangleSmall2.display();
-      this.popMatrix();
-    };
-    if (this.displayTriangleBig1){
-        this.pushMatrix();
-        this.setAmbient(1.0, 0.5, 0.0, 1.0);
-        this.setDiffuse(1.0, 0.5, 0.0, 1.0);
-        this.translate(0,-Math.sqrt(8)/2,0);
-        this.rotate(45 * Math.PI / 180, 0, 0, 1);
-        this.translate(2, 0, 0);
-        this.triangleBig1.display();
-        this.popMatrix();
-        
-    } 
-    if (this.displayTriangleBig2){
-      this.pushMatrix();
-      this.setAmbient(0.0, 0.0, 1.0, 1.0);
-      this.setDiffuse(0.0, 0.0, 1.0, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.rotate(315 * Math.PI / 180, 0, 0, 1);
-      this.translate(-2, 0, 0);
-      this.triangleBig2.display();
-      this.popMatrix();
-    } 
-    if (this.displayTriangleSmall2) {
-      this.pushMatrix();
-      this.setAmbient(0.7, 0.0, 0.7, 1.0);
-      this.setDiffuse(0.7, 0.0, 0.7, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.translate(-1, 0, 0);
-      this.translate((-Math.sqrt(2)),Math.sqrt(2)+2*Math.sqrt(2), 0);
-      this.triangleSmall2.display();
-      this.popMatrix();
-  }
-    if (this.displayDiamond){
-      this.pushMatrix();
-      this.setAmbient(0.0, 1.0, 0.0, 1.0);
-      this.setDiffuse(0.0, 1.0, 0.0, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.translate((-Math.sqrt(2)*3/2),Math.sqrt(2)/2+2*Math.sqrt(2), 0);
-      this.rotate(45 * Math.PI / 180, 0, 0, 1);
-      this.diamond.display();
-      this.popMatrix();
-    }
-    if (this.displayParallelogram) {
-      this.pushMatrix();
-      this.setAmbient(1.0, 1.0, 0.0, 1.0);
-      this.setDiffuse(1.0, 1.0, 0.0, 1.0);
-      this.translate(0,-Math.sqrt(8)/2,0);
-      this.translate(Math.sqrt(2), 0, 0);
-      this.translate(0, Math.sqrt(2)*2, 0);
-      this.rotate(45 * Math.PI / 180, 0, 0, 1);
-      this.scale(1,-1,1);
-      this.parallelogram.display();
-      this.popMatrix();
-    }
+
+    this.tangram.display();
 
 
     // ---- END Primitive drawing section

@@ -108,3 +108,22 @@ export class MyScene extends CGFscene {
     // ---- END Primitive drawing section
   }
 }
+
+
+// Purple
+
+
+// Green
+
+
+// Blue
+
+
+// Orange
+
+
+// Red
+
+
+// Yellow
+

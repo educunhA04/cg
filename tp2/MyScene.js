@@ -101,7 +101,7 @@ export class MyScene extends CGFscene {
 
     this.multMatrix(sca);
     // ---- BEGIN Primitive drawing section
-
+    
     this.tangram.display();
 
 
@@ -109,21 +109,4 @@ export class MyScene extends CGFscene {
   }
 }
 
-
-// Purple
-
-
-// Green
-
-
-// Blue
-
-
-// Orange
-
-
-// Red
-
-
-// Yellow
 

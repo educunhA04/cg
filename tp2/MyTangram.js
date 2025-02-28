@@ -6,75 +6,77 @@ import { MyParallelogram } from './MyParallelogram.js';
 import { MyDiamond } from './MyDiamond.js';
 
 export class MyTangram extends CGFobject {
+
     constructor(scene) {
         super(scene);
+        this.initBuffers();
         this.triangle = new MyTriangle(scene);
         this.triangleBig = new MyTriangleBig(scene);
         this.triangleSmall = new MyTriangleSmall(scene);
         this.parallelogram = new MyParallelogram(scene);
         this.diamond = new MyDiamond(scene);
     }
-
+    
     display() {
         // ---- BEGIN Primitive drawing section
+        const scene = this.scene;
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        this.translate(2,0,0);    
-        this.setDiffuse(1.0, 0.5, 0.0, 1.0); // Laranja
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+        scene.translate(2,0,0);    
         this.triangleBig.display();
-        this.popMatrix();
+        scene.popMatrix();
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        this.translate(-2,0,0);
-        this.setDiffuse(0.3, 0.9, 1.0, 1.0); // Azul
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+        scene.translate(-2,0,0);
+        scene.setDiffuse(0.3, 0.9, 1.0, 1.0); // Azul
         this.triangleBig.display();
-        this.popMatrix();
+        scene.popMatrix();
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        this.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
+        scene.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
         this.triangle.display();    
-        this.popMatrix();
+        scene.popMatrix();
 
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.translate(-1,0,0);
-        this.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.translate(-1,0,0);
+        scene.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
         this.triangleSmall.display();
-        this.popMatrix();
+        scene.popMatrix();
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        //this.rotate(Math.PI, 1, 0, 0);
-        this.scale(1, -1, 1); // Inverts the parallelogram vertically
-        this.rotate(3 * Math.PI / 4, 0, 0, 1);
-        this.translate(-6,0,0);
-        this.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        //scene.rotate(Math.PI, 1, 0, 0);
+        scene.scale(1, -1, 1); // Inverts the parallelogram vertically
+        scene.rotate(3 * Math.PI / 4, 0, 0, 1);
+        scene.translate(-6,0,0);
+        scene.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
         this.parallelogram.display();
-        this.popMatrix();
+        scene.popMatrix();
 
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
-        this.rotate(Math.PI/4,0,0,1);
-        this.setDiffuse(0.0, 1.0, 0.0, 1.0); // Verde
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
+        scene.rotate(Math.PI/4,0,0,1);
+        scene.setDiffuse(0.0, 1.0, 0.0, 1.0); // Verde
         this.diamond.display();
-        this.popMatrix();
+        scene.popMatrix();
 
         
-        this.pushMatrix();
-        this.translate(0, -Math.sqrt(2), 0);
-        this.translate(-1,0,0);
-        this.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
-        this.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
+        scene.pushMatrix();
+        scene.translate(0, -Math.sqrt(2), 0);
+        scene.translate(-1,0,0);
+        scene.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
+        scene.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
         this.triangleSmall.display();
-        this.popMatrix();
+        scene.popMatrix();
 
         // ---- END Primitive drawing section
     }

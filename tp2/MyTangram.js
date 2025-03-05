@@ -19,9 +19,14 @@ export class MyTangram extends CGFobject {
     
     display() {
         // ---- BEGIN Primitive drawing section
+        const gl = this.scene.gl;
         const scene = this.scene;
+        
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(-2, -2);
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
         scene.translate(2,0,0);    
@@ -30,6 +35,7 @@ export class MyTangram extends CGFobject {
         scene.popMatrix();
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
         scene.translate(-2,0,0);
@@ -38,6 +44,7 @@ export class MyTangram extends CGFobject {
         scene.popMatrix();
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
         scene.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
@@ -46,6 +53,7 @@ export class MyTangram extends CGFobject {
 
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(-1,0,0);
         scene.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
@@ -53,6 +61,7 @@ export class MyTangram extends CGFobject {
         scene.popMatrix();
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         //scene.rotate(Math.PI, 1, 0, 0);
         scene.scale(1, -1, 1); // Inverts the parallelogram vertically
@@ -63,6 +72,7 @@ export class MyTangram extends CGFobject {
         scene.popMatrix();
 
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
         scene.rotate(Math.PI/4,0,0,1);
@@ -72,12 +82,16 @@ export class MyTangram extends CGFobject {
 
         
         scene.pushMatrix();
+        scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(-1,0,0);
         scene.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
         scene.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
         this.triangleSmall.display();
         scene.popMatrix();
+
+        gl.polygonOffset(0, 0);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
 
         // ---- END Primitive drawing section
     }

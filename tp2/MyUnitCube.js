@@ -7,6 +7,7 @@ export class MyUnitCube extends CGFobject {
     }
 
     initBuffers() {
+        
         this.vertices = [
             -0.5, -0.5,  0.5,
              0.5, -0.5,  0.5,
@@ -115,6 +116,11 @@ export class MyUnitCube extends CGFobject {
     }
 
     display() {
+        this.scene.pushMatrix();
+        this.scene.setDiffuse(1.0, 1.0, 1.0, 1.0);
+        this.scene.scale(8, 8, 8);
+        this.scene.translate(0.5, -0.5, -0.5);
         super.display();
+        this.scene.popMatrix();
     }
 }

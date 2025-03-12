@@ -132,6 +132,13 @@ export class MyScene extends CGFscene {
         this.material3.setSpecular(1, 0, 0, 1.0);
         this.material3.setShininess(10.0);
 
+        //Madeira
+        this.madeira = new CGFappearance(this);
+        this.madeira.setAmbient(0.3, 0.2, 0.05, 1.0);  
+        this.madeira.setDiffuse(0.5, 0.3, 0.1, 1.0);   
+        this.madeira.setSpecular(0.1, 0.1, 0.1, 1.0);  
+        this.madeira.setShininess(10.0); 
+
         // Custom material (can be changed in the interface)
         // initially midrange values on ambient, diffuse and specular, on R, G and B respectively
 
@@ -141,15 +148,17 @@ export class MyScene extends CGFscene {
             'Specular': '#000000',
             'Shininess': 10
         }
+
         this.customMaterial = new CGFappearance(this);
 
         this.updateCustomMaterial();
 
-        this.materials = [this.material1, this.material2, this.material3, this.customMaterial];
+        this.materials = [this.material1, this.material2, this.material3, this.customMaterial, this.madeira];
 
         // Labels and ID's for object selection on MyInterface
-        this.materialIDs = {'Red Ambient': 0, 'Red Diffuse': 1, 'Red Specular': 2, 'Custom': 3 };
+        this.materialIDs = {'Red Ambient': 0, 'Red Diffuse': 1, 'Red Specular': 2, 'Custom': 3, 'Madeira': 4 };
     }
+    
     display() {
         // ---- BEGIN Background, camera and axis setup
         // Clear image and depth buffer everytime we update the scene

@@ -5,9 +5,7 @@ export class MyUnitCube extends CGFobject {
         super(scene);
         this.initBuffers();
     }
-
-    initBuffers() {
-        
+    initBuffers() { 
         this.vertices = [
             -0.5, -0.5,  0.5,
              0.5, -0.5,  0.5,
@@ -63,7 +61,6 @@ export class MyUnitCube extends CGFobject {
              0.5, -0.5,  0.5,
              0.5, -0.5, -0.5
         ];
-
         this.normals = [
             0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
             0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
@@ -83,7 +80,6 @@ export class MyUnitCube extends CGFobject {
             0, -1, 0,  0, -1, 0,  0, -1, 0,  0, -1, 0,
             0, -1, 0,  0, -1, 0,  0, -1, 0,  0, -1, 0
         ];
-
         this.indices = [
              0, 1, 2,
              0, 2, 3,
@@ -114,14 +110,10 @@ export class MyUnitCube extends CGFobject {
         this.primitiveType = this.scene.gl.TRIANGLES;
         this.initGLBuffers();
     }
-
     display() {
         this.scene.pushMatrix();
         this.scene.setDiffuse(1.0, 1.0, 1.0, 1.0);
-        this.scene.scale(5, 5, 5);
-        this.scene.translate(0.5, -0.5, -0.5);
         super.display();
         this.scene.popMatrix();
-    }
-    
+    }   
 }

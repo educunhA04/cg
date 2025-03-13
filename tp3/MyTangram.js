@@ -20,41 +20,56 @@ export class MyTangram extends CGFobject {
     }
     
     initMaterials(scene) {
-        this.materialRed = new CGFappearance(scene);
-        this.materialRed.setAmbient(1, 0, 0, 1);
-        this.materialRed.setDiffuse(1, 0, 0, 1);
-        this.materialRed.setSpecular(1, 1, 1, 1);
-        this.materialRed.setShininess(100);
+        // Purple
+        this.materialPurple = new CGFappearance(scene);
+        this.materialPurple.setAmbient(128/255, 0, 128/255, 1.0);  // #800080
+        this.materialPurple.setDiffuse(128/255, 0, 128/255, 1.0);
+        this.materialPurple.setSpecular(1, 1, 1, 1);
+        this.materialPurple.setShininess(100);
 
+        // Green
         this.materialGreen = new CGFappearance(scene);
-        this.materialGreen.setAmbient(0, 1, 0, 1);
+        this.materialGreen.setAmbient(0, 1, 0, 1);                
         this.materialGreen.setDiffuse(0, 1, 0, 1);
         this.materialGreen.setSpecular(1, 1, 1, 1);
         this.materialGreen.setShininess(100);
 
+        // Blue
         this.materialBlue = new CGFappearance(scene);
-        this.materialBlue.setAmbient(0.3, 0.9, 1.0, 1.0);
-        this.materialBlue.setDiffuse(0.3, 0.9, 1.0, 1.0);
+        this.materialBlue.setAmbient(0, 128/255, 1, 1.0);         
+        this.materialBlue.setDiffuse(0, 128/255, 1, 1.0);
         this.materialBlue.setSpecular(1, 1, 1, 1);
         this.materialBlue.setShininess(100);
 
+        // Orange
+        this.materialOrange = new CGFappearance(scene);
+        this.materialOrange.setAmbient(1, 128/255, 0, 1);        
+        this.materialOrange.setDiffuse(1, 128/255, 0, 1);
+        this.materialOrange.setSpecular(1, 1, 1, 1);
+        this.materialOrange.setShininess(100);
+
+        // Red
+        this.materialRed = new CGFappearance(scene);
+        this.materialRed.setAmbient(1, 0, 0, 1);                  
+        this.materialRed.setDiffuse(1, 0, 0, 1);
+        this.materialRed.setSpecular(1, 1, 1, 1);
+        this.materialRed.setShininess(100);
+
+        // Pink
+        this.materialPink = new CGFappearance(scene);
+        this.materialPink.setAmbient(1, 153/255, 204/255, 1);      
+        this.materialPink.setDiffuse(1, 153/255, 204/255, 1);
+        this.materialPink.setSpecular(1, 1, 1, 1);
+        this.materialPink.setShininess(100);
+
+        // Yellow
         this.materialYellow = new CGFappearance(scene);
-        this.materialYellow.setAmbient(1, 1, 0, 1);
+        this.materialYellow.setAmbient(1, 1, 0, 1);                
         this.materialYellow.setDiffuse(1, 1, 0, 1);
         this.materialYellow.setSpecular(1, 1, 1, 1);
         this.materialYellow.setShininess(100);
 
-        this.materialPink = new CGFappearance(scene);
-        this.materialPink.setAmbient(1.0, 0.6, 0.8, 1.0);
-        this.materialPink.setDiffuse(1.0, 0.6, 0.8, 1.0);
-        this.materialPink.setSpecular(1, 1, 1, 1);
-        this.materialPink.setShininess(100);
 
-        this.materialPurple = new CGFappearance(scene);
-        this.materialPurple.setAmbient(0.5, 0.0, 0.5, 1.0);
-        this.materialPurple.setDiffuse(0.5, 0.0, 0.5, 1.0);
-        this.materialPurple.setSpecular(1, 1, 1, 1);
-        this.materialPurple.setShininess(100);
 
         this.materialCustom = new CGFappearance(scene);
         scene.customMaterial = this.materialCustom; 
@@ -68,7 +83,7 @@ export class MyTangram extends CGFobject {
         scene.translate(0, -Math.sqrt(2), 0);
         scene.rotate(Math.PI/4, 0, 0, 1);
         scene.translate(2,0,0);    
-        this.materialBlue.apply();
+        this.materialOrange.apply();
         this.triangleBig.display();
         scene.popMatrix();
 

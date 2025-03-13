@@ -1,4 +1,4 @@
-import { CGFobject } from '../lib/CGF.js';
+import { CGFobject, CGFappearance } from '../lib/CGF.js';
 import { MyTriangle } from './MyTriangle.js';
 import { MyTriangleBig } from './MyTriangleBig.js';
 import { MyTriangleSmall } from './MyTriangleSmall.js';
@@ -6,68 +6,104 @@ import { MyParallelogram } from './MyParallelogram.js';
 import { MyDiamond } from './MyDiamond.js';
 
 export class MyTangram extends CGFobject {
-
     constructor(scene) {
         super(scene);
         this.initBuffers();
+        
         this.triangle = new MyTriangle(scene);
         this.triangleBig = new MyTriangleBig(scene);
         this.triangleSmall = new MyTriangleSmall(scene);
         this.parallelogram = new MyParallelogram(scene);
         this.diamond = new MyDiamond(scene);
+
+        this.initMaterials(scene);
     }
     
+    initMaterials(scene) {
+        this.materialRed = new CGFappearance(scene);
+        this.materialRed.setAmbient(1, 0, 0, 1);
+        this.materialRed.setDiffuse(1, 0, 0, 1);
+        this.materialRed.setSpecular(1, 1, 1, 1);
+        this.materialRed.setShininess(100);
+
+        this.materialGreen = new CGFappearance(scene);
+        this.materialGreen.setAmbient(0, 1, 0, 1);
+        this.materialGreen.setDiffuse(0, 1, 0, 1);
+        this.materialGreen.setSpecular(1, 1, 1, 1);
+        this.materialGreen.setShininess(100);
+
+        this.materialBlue = new CGFappearance(scene);
+        this.materialBlue.setAmbient(0.3, 0.9, 1.0, 1.0);
+        this.materialBlue.setDiffuse(0.3, 0.9, 1.0, 1.0);
+        this.materialBlue.setSpecular(1, 1, 1, 1);
+        this.materialBlue.setShininess(100);
+
+        this.materialYellow = new CGFappearance(scene);
+        this.materialYellow.setAmbient(1, 1, 0, 1);
+        this.materialYellow.setDiffuse(1, 1, 0, 1);
+        this.materialYellow.setSpecular(1, 1, 1, 1);
+        this.materialYellow.setShininess(100);
+
+        this.materialPink = new CGFappearance(scene);
+        this.materialPink.setAmbient(1.0, 0.6, 0.8, 1.0);
+        this.materialPink.setDiffuse(1.0, 0.6, 0.8, 1.0);
+        this.materialPink.setSpecular(1, 1, 1, 1);
+        this.materialPink.setShininess(100);
+
+        this.materialPurple = new CGFappearance(scene);
+        this.materialPurple.setAmbient(0.5, 0.0, 0.5, 1.0);
+        this.materialPurple.setDiffuse(0.5, 0.0, 0.5, 1.0);
+        this.materialPurple.setSpecular(1, 1, 1, 1);
+        this.materialPurple.setShininess(100);
+
+        this.materialCustom = new CGFappearance(scene);
+        scene.customMaterial = this.materialCustom; 
+    }
+
     display() {
-        // ---- BEGIN Primitive drawing section
-        const gl = this.scene.gl;
         const scene = this.scene;
-        
-        gl.enable(gl.POLYGON_OFFSET_FILL);
-        gl.polygonOffset(-2, -2);
 
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
-        scene.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+        scene.rotate(Math.PI/4, 0, 0, 1);
         scene.translate(2,0,0);    
-        scene.setDiffuse(0.7, 0.4, 0.0, 1.0); // Azul
+        this.materialBlue.apply();
         this.triangleBig.display();
         scene.popMatrix();
 
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
-        scene.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
+        scene.rotate(-Math.PI/4, 0, 0, 1);
         scene.translate(-2,0,0);
-        scene.setDiffuse(0.3, 0.9, 1.0, 1.0); // Azul
+        this.materialBlue.apply();
         this.triangleBig.display();
         scene.popMatrix();
 
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
-        scene.rotate(Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        scene.setDiffuse(1.0, 0.6, 0.8, 1.0); // Rosa
+        scene.rotate(Math.PI/2, 0, 0, 1);
+        this.materialPink.apply();
         this.triangle.display();    
         scene.popMatrix();
-
 
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(-1,0,0);
-        scene.setDiffuse(1.0, 0.0, 0.0, 1.0); // Vermelho
+        this.materialRed.apply();
         this.triangleSmall.display();
         scene.popMatrix();
 
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
-        //scene.rotate(Math.PI, 1, 0, 0);
-        scene.scale(1, -1, 1); // Inverts the parallelogram vertically
+        scene.scale(1, -1, 1);
         scene.rotate(3 * Math.PI / 4, 0, 0, 1);
         scene.translate(-6,0,0);
-        scene.setDiffuse(1.0, 1.0, 0.0, 1.0); // Amarelo
+        this.materialYellow.apply();
         this.parallelogram.display();
         scene.popMatrix();
 
@@ -76,25 +112,17 @@ export class MyTangram extends CGFobject {
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(Math.sqrt(2)/2-Math.sqrt(8),Math.sqrt(2)/2+Math.sqrt(8),0);
         scene.rotate(Math.PI/4,0,0,1);
-        scene.setDiffuse(0.0, 1.0, 0.0, 1.0); // Verde
+        this.materialCustom.apply();
         this.diamond.display();
         scene.popMatrix();
 
-        
         scene.pushMatrix();
         scene.translate(3.65, -4.5, 0);
         scene.translate(0, -Math.sqrt(2), 0);
         scene.translate(-1,0,0);
         scene.translate(Math.sqrt(2)-Math.sqrt(8),Math.sqrt(2)+Math.sqrt(8),0);
-        scene.setDiffuse(0.5, 0.0, 0.5, 1.0); // Roxo
+        this.materialPurple.apply();
         this.triangleSmall.display();
         scene.popMatrix();
-
-        gl.polygonOffset(0, 0);
-        gl.disable(gl.POLYGON_OFFSET_FILL);
-
-        // ---- END Primitive drawing section
     }
-    
-    
 }

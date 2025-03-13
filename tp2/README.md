@@ -10,3 +10,4 @@
 
 ![Screenshot 1](screenshots/cg-t03g09-tp2-1.png)
 ![Screenshot 2](screenshots/cg-t03g09-tp2-2.png)
+![Screenchot 3](screenshots/cg-t03g09-tp2-3.png)

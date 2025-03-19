@@ -12,6 +12,7 @@ export class MyPrism extends CGFobject {
         this.indices = [];
         this.normals = [];
         const angleStep = 2 * Math.PI / this.slices;
+        // Cada andar terá altura 1/this.stacks (por exemplo, 1/20 se stacks = 20)
         const zStep = 1 / this.stacks;
         let index = 0;
         for (let i = 0; i < this.slices; i++) {

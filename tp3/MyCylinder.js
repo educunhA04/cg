@@ -10,13 +10,13 @@ export class MyCylinder extends CGFobject {
 
     initBuffers() {
         this.vertices = [];
-        this.indices = [];
         this.normals = [];
+        this.indices = [];
 
         const angleStep = 2 * Math.PI / this.slices;
         const zStep = 1 / this.stacks;
 
-        // Generate vertices and normals
+        // Generate vertices and normals (shared)
         for (let i = 0; i <= this.slices; i++) {
             const angle = i * angleStep;
             const x = Math.cos(angle);
@@ -25,18 +25,27 @@ export class MyCylinder extends CGFobject {
             for (let j = 0; j <= this.stacks; j++) {
                 const z = j * zStep;
                 this.vertices.push(x, y, z);
-                this.normals.push(x, y, 0); // Normals perpendicular to Z axis (outwards)
+                this.normals.push(x, y, 0);  // Already normalized
             }
         }
 
-        // Generate indices
+        const vertsPerSlice = this.stacks + 1;
+
+        // Indices for both faces (one side, but double-sided render)
         for (let i = 0; i < this.slices; i++) {
             for (let j = 0; j < this.stacks; j++) {
-                const first = i * (this.stacks + 1) + j;
-                const second = (i + 1) * (this.stacks + 1) + j;
+                const a = i * vertsPerSlice + j;
+                const b = (i + 1) * vertsPerSlice + j;
+                const c = b + 1;
+                const d = a + 1;
 
-                this.indices.push(first, second, second + 1);
-                this.indices.push(first, second + 1, first + 1);
+                // Front face (counter-clockwise)
+                this.indices.push(a, b, c);
+                this.indices.push(a, c, d);
+
+                // Back face (clockwise — reversed)
+                this.indices.push(a, c, b);
+                this.indices.push(a, d, c);
             }
         }
 
@@ -45,6 +54,6 @@ export class MyCylinder extends CGFobject {
     }
 
     updateBuffers(complexity) {
-        // Optional: dynamically update slices/stacks if needed
+        // Optional: dynamic update of slices/stacks
     }
 }

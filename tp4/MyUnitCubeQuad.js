@@ -1,59 +1,75 @@
-import { CGFobject, CGFappearance } from '../lib/CGF.js';
+import { CGFobject} from '../lib/CGF.js';
 import { MyQuad } from './MyQuad.js';
 
 export class MyUnitCubeQuad extends CGFobject {
-    constructor(scene) {
+    constructor(scene, textTop, textBottom, textSide) {
         super(scene);
         this.quad = new MyQuad(scene);
-        this.redMaterial = new CGFappearance(scene);
-        this.scene.setDiffuse(1.0, 1.0, 1.0, 1.0);
-        this.scene.scale(8, 8, 8);
-        this.redMaterial.setAmbient(1, 1, 1, 1);
-        this.redMaterial.setDiffuse(1, 1, 1, 1);
-        this.redMaterial.setSpecular(1, 1, 1, 1);
-        this.redMaterial.setShininess(10.0);        
+        this.textTop = textTop;
+        this.textBottom = textBottom;
+        this.textSide = textSide;
+
     }
+
+
     display() {
-        this.redMaterial.apply();
+        this.scene.scale(2, 2, 2);
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
+
+        // front
         this.scene.translate(0, 0, 0.5);
+        this.textSide.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
+
+
+        // back
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
         this.scene.translate(0, 0, -0.5);
         this.scene.rotate(Math.PI, 0, 1, 0);
+        this.textSide.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
+
+
+
+        //right
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
         this.scene.translate(0.5, 0, 0);
         this.scene.rotate(Math.PI/2, 0, 1, 0);
+        this.textSide.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
+
+
+        //left
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
         this.scene.translate(-0.5, 0, 0);
         this.scene.rotate(-Math.PI/2, 0, 1, 0);
+        this.textSide.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
+
+
+        //top
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
         this.scene.translate(0, 0.5, 0);
         this.scene.rotate(-Math.PI/2, 1, 0, 0);
+        this.textTop.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
+
+        //bottom
         this.scene.pushMatrix();
-        this.scene.scale(8, 8, 8);
-        this.scene.translate(0.5, -0.5, -0.5);
         this.scene.translate(0, -0.5, 0);
         this.scene.rotate(Math.PI/2, 1, 0, 0);
+        this.textBottom.bind();
+        this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MAG_FILTER, this.scene.gl.NEAREST);
         this.quad.display();
         this.scene.popMatrix();
     }

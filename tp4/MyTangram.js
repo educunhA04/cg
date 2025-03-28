@@ -35,18 +35,16 @@ export class MyTangram extends CGFobject {
 
 
         scene.pushMatrix();
-        scene.translate(3.65, -4.5, 0.05);
-        scene.translate(0, -Math.sqrt(2), 0);
-        scene.rotate(Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        scene.translate(2,0,0);    
+        scene.translate(5.07,-4.5,0);
+        scene.scale(Math.sqrt(2)/2, Math.sqrt(2)/2, Math.sqrt(2)/2)
+        scene.rotate(-Math.PI/2, 0, 0, 1); // Rotação de 90 graus no eixo Z
         this.triangleOrangeBig.display();
         scene.popMatrix();
 
         scene.pushMatrix();
-        scene.translate(3.65, -4.5, 0.05);
-        scene.translate(0, -Math.sqrt(2), 0);
-        scene.rotate(-Math.PI/4, 0, 0, 1); // Rotação de 90 graus no eixo Z
-        scene.translate(-2,0,0);
+        scene.translate(2.24,-4.5,0);
+        scene.scale(Math.sqrt(2)/2, Math.sqrt(2)/2, Math.sqrt(2)/2)
+        scene.rotate(-Math.PI, 0, 0, 1); // Rotação de 90 graus no eixo Z
         this.triangleBlueBig.display();
         scene.popMatrix();
 

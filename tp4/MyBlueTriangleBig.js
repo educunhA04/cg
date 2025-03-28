@@ -8,11 +8,15 @@ export class MyBlueTriangleBig extends CGFobject {
     
     initBuffers() {
         this.vertices = [
-            -2, 0, 0,
-             2, 0, 0,
-             0, 2, 0,
-            
+            -2, 2, 0,
+             -2, -2, 0,
+             2, -2, 0
         ];
+        this.indices = [
+            0, 1, 2,
+        ];
+        
+        
         this.indices = [
             0, 1, 2,
            

@@ -45,7 +45,7 @@ export class MyScene extends CGFscene {
         this.tangramMaterial.setDiffuse(0.9, 0.9, 0.9, 1);
         this.tangramMaterial.setSpecular(0.1, 0.1, 0.1, 1);
         this.tangramMaterial.setShininess(10.0);
-        this.tangramMaterial.loadTexture('images/tangram-lines.png');
+        this.tangramMaterial.loadTexture('images/tangram.png');
         this.tangramMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
 

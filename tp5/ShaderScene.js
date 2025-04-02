@@ -99,8 +99,11 @@ export class ShaderScene extends CGFscene {
 		this.testShaders[6].setUniformsValues({ uSampler2: 1 });
 		this.testShaders[6].setUniformsValues({ timeFactor: 0 });
 		this.testShaders[9].setUniformsValues({ uViewportHeight: this.gl.canvas.height });
-
-		
+		let t = performance.now();
+    	this.testShaders[6].setUniformsValues({ 
+        timeFactor: t / 1000.0, 
+        normScale: this.scaleFactor 
+    	});
 
 
 		// Shaders interface variables
@@ -115,7 +118,7 @@ export class ShaderScene extends CGFscene {
 			'Animation example': 6,
 			'Sepia': 7,
 			'Convolution': 8,
-			'Teapot Yellow and Blue': 9 
+			'Teapot Yellow andBlue': 9 
 		};
 
 		// shader code panels references

@@ -1,11 +1,10 @@
 precision mediump float;
 
-varying vec4 vPosition;
+uniform float uViewportHeight;
 
 void main(void) {
-    if (vPosition.y > 0.5) {
+    if(gl_FragCoord.y > uViewportHeight / 2.0)
         gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0);
-    } else {
+    else
         gl_FragColor = vec4(0.0, 0.0, 1.0, 1.0);
-    }
 }

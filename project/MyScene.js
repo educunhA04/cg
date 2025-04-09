@@ -1,6 +1,7 @@
 import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./MySphere.js";
+import { MyPanorama } from "./MyPanorama.js";
 
 /**
  * MyScene
@@ -10,14 +11,14 @@ export class MyScene extends CGFscene {
   constructor() {
     super();
   }
+
   init(application) {
     super.init(application);
 
     this.initCameras();
     this.initLights();
 
-
-    //Background color
+    // Background color
     this.gl.clearColor(0, 0, 0, 1.0);
 
     this.gl.clearDepth(100.0);
@@ -25,40 +26,50 @@ export class MyScene extends CGFscene {
     this.gl.enable(this.gl.CULL_FACE);
     this.gl.depthFunc(this.gl.LEQUAL);
 
-    //Initialize scene objects
+    // Textures
+    this.panoramaTexture = new CGFtexture(this, "images/panorama.jpg");
+    this.earthTexture = new CGFtexture(this, "images/earth.jpg");
+    this.grassTexture = new CGFtexture(this, "images/grass.jpg");
+
+    // Initialize scene objects
     this.axis = new CGFaxis(this, 20, 1);
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
+    this.panorama = new MyPanorama(this, this.panoramaTexture);
 
     this.enableTextures(true);
 
-    // EARTH texture
-    this.earthTexture = new CGFtexture(this, "images/earth.jpg");
-
+    // Appearance
+    // Earth Appearance
     this.earthAppearance = new CGFappearance(this);
     this.earthAppearance.setTexture(this.earthTexture);
     this.earthAppearance.setTextureWrap('REPEAT', 'REPEAT');
 
+    // Grass Appearance
+    this.grassAppearance = new CGFappearance(this);
+    this.grassAppearance.setTexture(this.grassTexture);
+    this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');
 
     this.setUpdatePeriod(50);
   }
+
   initLights() {
-    this.lights[0].setPosition(30, 30, 30, 1);   
+    this.lights[0].setPosition(15, 0, 5, 1);
     this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
-    this.lights[0].setSpecular(1.0, 1.0, 1.0, 1.0);
     this.lights[0].enable();
     this.lights[0].update();
-
   }
+
   initCameras() {
     this.camera = new CGFcamera(
-      0.4,
+      0.6,
       0.1,
       1000,
       vec3.fromValues(50, 50, 50),
       vec3.fromValues(0, 0, 0)
     );
   }
+
   checkKeys() {
     var text = "Keys pressed: ";
     var keysPressed = false;
@@ -73,6 +84,7 @@ export class MyScene extends CGFscene {
       text += " S ";
       keysPressed = true;
     }
+
     if (keysPressed)
       console.log(text);
   }
@@ -87,30 +99,45 @@ export class MyScene extends CGFscene {
     this.setSpecular(0.5, 0.5, 0.5, 1.0);
     this.setShininess(10.0);
   }
+
   display() {
     // ---- BEGIN Background, camera and axis setup
-    // Clear image and depth buffer everytime we update the scene
+    // Clear image and depth buffer every time we update the scene
     this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
     this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
-    // Initialize Model-View matrix as identity (no transformation
+
+    // Initialize Model-View matrix as identity (no transformation)
     this.updateProjectionMatrix();
     this.loadIdentity();
+
     // Apply transformations corresponding to the camera position relative to the origin
     this.applyViewMatrix();
 
-    // Draw axis
-
+    // Panorama
     this.pushMatrix();
-    this.axis.display();
+    this.panorama.display();
+    this.popMatrix();
 
-    this.scale(5,5,5);
+    // Axis
+    this.pushMatrix();
+    this.setDefaultAppearance();
+    this.axis.display();
+    this.popMatrix();
+
+    // Earth Sphere
+    this.pushMatrix();
+    this.scale(5, 5, 5);
     this.earthAppearance.apply();
     this.sphere.display();
     this.popMatrix();
 
-    this.setDefaultAppearance();
-
+    // Grass Plane
+    this.pushMatrix();
+    this.translate(0, -50, 0);
     this.scale(400, 1, 400);
     this.rotate(-Math.PI / 2, 1, 0, 0);
+    this.grassAppearance.apply();
+    this.plane.display();
+    this.popMatrix();
   }
 }

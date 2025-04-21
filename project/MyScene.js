@@ -2,6 +2,8 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
+import { MyWindow } from "./MyWindow.js";
+import { MyBuilding } from "./MyBuilding.js";
 
 /**
  * MyScene
@@ -30,12 +32,27 @@ export class MyScene extends CGFscene {
     this.panoramaTexture = new CGFtexture(this, "images/panorama.jpg");
     this.earthTexture = new CGFtexture(this, "images/earth.jpg");
     this.grassTexture = new CGFtexture(this, "images/grass.jpg");
+    this.windowTexture  = new CGFtexture(this, "images/window.jpg");
+    this.signTexture    = new CGFtexture(this, "images/sign.jpg");
+    this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
+
+
 
     // Initialize scene objects
     this.axis = new CGFaxis(this, 20, 1);
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
     this.panorama = new MyPanorama(this, this.panoramaTexture);
+    this.building = new MyBuilding(
+      this,
+      12,                    // total width across all 3 modules
+      2,                     // floors in each side module
+      2,                     // WINDOWS PER FLOOR → exactly two windows each level
+      this.windowTexture,    // window quad texture
+      this.signTexture,      // “BOMBEIROS” sign texture
+      this.helipadTexture,   // helipad “H” texture
+      [0.9, 0.9, 0.9, 1]     // building wall color
+    );
 
     this.enableTextures(true);
 
@@ -138,6 +155,12 @@ export class MyScene extends CGFscene {
     this.rotate(-Math.PI / 2, 1, 0, 0);
     this.grassAppearance.apply();
     this.plane.display();
+    this.popMatrix();
+
+    // Building
+    this.pushMatrix();
+      this.translate(-6, 0, -6);
+      this.building.display();
     this.popMatrix();
   }
 }

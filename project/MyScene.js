@@ -54,6 +54,12 @@ export class MyScene extends CGFscene {
       [0.9, 0.9, 0.9, 1]     // building wall color
     );
 
+    this.showAxis      = true;
+    this.showPanorama  = true;
+    this.showEarth     = true;
+    this.showGrass     = true;
+    this.showBuilding  = true;
+
     this.enableTextures(true);
 
     // Appearance
@@ -131,36 +137,50 @@ export class MyScene extends CGFscene {
     this.applyViewMatrix();
 
     // Panorama
-    this.pushMatrix();
-    this.panorama.display();
-    this.popMatrix();
+    if (this.showPanorama) {
+      this.pushMatrix();
+      this.panorama.display();
+      this.popMatrix();
+    }
+    
 
     // Axis
-    this.pushMatrix();
-    this.setDefaultAppearance();
-    this.axis.display();
-    this.popMatrix();
+    if (this.showAxis) {
+      this.pushMatrix();
+      this.setDefaultAppearance();
+      this.axis.display();
+      this.popMatrix();
+    }
+    
 
     // Earth Sphere
-    this.pushMatrix();
-    this.scale(5, 5, 5);
-    this.earthAppearance.apply();
-    this.sphere.display();
-    this.popMatrix();
+    if (this.showEarth) {
+      this.pushMatrix();
+      this.scale(5, 5, 5);
+      this.earthAppearance.apply();
+      this.sphere.display();
+      this.popMatrix();
+    }
+    
 
     // Grass Plane
-    this.pushMatrix();
-    this.translate(0, 0, 0);
-    this.scale(400, 1, 400);
-    this.rotate(-Math.PI / 2, 1, 0, 0);
-    this.grassAppearance.apply();
-    this.plane.display();
-    this.popMatrix();
-
+    if (this.showGrass) {
+      this.pushMatrix();
+      this.translate(0, 0, 0);
+      this.scale(400, 1, 400);
+      this.rotate(-Math.PI / 2, 1, 0, 0);
+      this.grassAppearance.apply();
+      this.plane.display();
+      this.popMatrix();
+    }
+   
     // Building
-    this.pushMatrix();
+    if (this.showBuilding) {
+      this.pushMatrix();
       this.translate(-6, 0, -6);
       this.building.display();
-    this.popMatrix();
+      this.popMatrix();
+    }
+
   }
 }

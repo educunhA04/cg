@@ -16,7 +16,11 @@ export class MyInterface extends CGFinterface {
         // init GUI. For more information on the methods, check:
         // https://github.com/dataarts/dat.gui/blob/master/API.md
         this.gui = new dat.GUI();
-
+        this.gui.add(this.scene, 'showAxis').name('Show Axis');
+        this.gui.add(this.scene, 'showPanorama').name('Show Panorama');
+        this.gui.add(this.scene, 'showEarth').name('Show Earth');
+        this.gui.add(this.scene, 'showGrass').name('Show Grass');
+        this.gui.add(this.scene, 'showBuilding').name('Show Building');
         this.initKeys();
 
         return true;

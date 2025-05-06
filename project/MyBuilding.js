@@ -49,6 +49,7 @@ export class MyBuilding extends CGFobject {
     this.cube       = new MyCube(scene);
     this.circle     = new MyCircle(scene, 64);
 
+
     // wall material
     this.wallMat = new CGFappearance(scene);
     this.wallMat.setAmbient(...this.color);
@@ -115,13 +116,13 @@ export class MyBuilding extends CGFobject {
 
     if (isCentral) {
       // door
-      this.wallMat.apply(); // ensure wall for door base
       s.pushMatrix();
-        s.translate(xOff, this.floorH/2, this.depth/2 + 0.02);
-        s.scale(width*0.3, this.floorH*0.8, 0.1);
-        this.cube.display();
-      s.popMatrix();
-
+        s.translate(xOff, this.floorH/2, this.depth/2 + 0.02); // Position the door on the ground floor, slightly in front
+        s.scale(width*0.3, this.floorH*0.8, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
+        // Apply the window texture for the door
+        this.windowQuad.appearance.setTexture(this.windowTexture);
+        this.windowQuad.display(); // Display the window quad for the door
+      s.popMatrix(); // Restore previous transformation matrix
       // BOMBEIROS sign
       s.pushMatrix();
         s.translate(xOff, this.floorH*1.05, this.depth/2 + 0.03);

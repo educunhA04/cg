@@ -31,7 +31,7 @@ export class MyScene extends CGFscene {
     // Textures
     this.panoramaTexture = new CGFtexture(this, "images/panorama.jpg");
     this.earthTexture = new CGFtexture(this, "images/earth.jpg");
-    this.grassTexture = new CGFtexture(this, "images/grass.jpg");
+    this.grassTexture = new CGFtexture(this, "images/grass.png");
     this.windowTexture  = new CGFtexture(this, "images/window.jpg");
     this.signTexture    = new CGFtexture(this, "images/sign.jpg");
     this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
@@ -72,7 +72,8 @@ export class MyScene extends CGFscene {
     this.grassAppearance = new CGFappearance(this);
     this.grassAppearance.setTexture(this.grassTexture);
     this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');
-
+    this.grassAppearance.setAmbient(1.0, 1.0, 1.0, 1.0);
+    this.grassAppearance.setDiffuse(1.0, 1.0, 1.0, 1.0);
     this.setUpdatePeriod(50);
   }
 
@@ -177,7 +178,8 @@ export class MyScene extends CGFscene {
     // Building
     if (this.showBuilding) {
       this.pushMatrix();
-      this.translate(-6, 0, -6);
+      this.translate(0, 0, 0);
+      this.scale(7,7,7);
       this.building.display();
       this.popMatrix();
     }

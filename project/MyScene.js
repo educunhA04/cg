@@ -4,6 +4,7 @@ import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
 import { MyWindow } from "./MyWindow.js";
 import { MyBuilding } from "./MyBuilding.js";
+import { MyTree } from "./MyTree.js";
 
 /**
  * MyScene
@@ -43,6 +44,8 @@ export class MyScene extends CGFscene {
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
     this.panorama = new MyPanorama(this, this.panoramaTexture);
+
+    //Building
     this.building = new MyBuilding(
       this,
       12,                    // total width across all 3 modules
@@ -77,12 +80,24 @@ export class MyScene extends CGFscene {
       );
     };
     
+    // Tree
+    this.tree = new MyTree(
+      this,             // scene
+      20,               // angle in degrees
+      'z',              // tilt axis
+      0.5,              // trunk base radius
+      6.0,              // total height
+      [0.2, 0.6, 0.2]    // canopy color (greenish)
+    );
+    
 
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showEarth     = false;
     this.showGrass     = true;
     this.showBuilding  = true;
+    this.showTree = true;
+
 
     this.enableTextures(true);
 
@@ -167,7 +182,6 @@ export class MyScene extends CGFscene {
       this.panorama.display();
       this.popMatrix();
     }
-    
 
     // Axis
     if (this.showAxis) {
@@ -207,5 +221,13 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
+    //Tree
+    if (this.showTree) {
+      this.pushMatrix();
+      this.translate(-10, 0, -10); // Adjust position
+      this.tree.display();
+      this.popMatrix();
+    }
+    
   }
 }

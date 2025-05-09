@@ -1,4 +1,4 @@
-import { CGFobject, CGFappearance } from '../lib/CGF.js';
+import { CGFobject, CGFappearance, CGFtexture } from '../lib/CGF.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCube }   from './MyCube.js';
 import { MyCircle } from './MyCircle.js';
@@ -10,6 +10,7 @@ export class MyBuilding extends CGFobject {
    * @param {number} sideFloors    
    * @param {number} windowsPerFloor    
    * @param {CGFtexture} windowTexture   
+   * @param {CGFtexture} doorTexture
    * @param {CGFtexture} signTexture   
    * @param {CGFtexture} helipadTexture  
    * @param {number[]} color             
@@ -20,6 +21,7 @@ export class MyBuilding extends CGFobject {
     sideFloors,
     windowsPerFloor,
     windowTexture,
+    doorTexture,
     signTexture,
     helipadTexture,
     color = [0.9, 0.9, 0.9, 1]
@@ -32,8 +34,8 @@ export class MyBuilding extends CGFobject {
     this.sideFloors      = sideFloors;
     this.centralFloors   = sideFloors + 1;
     this.windowsPerFloor = windowsPerFloor;
-
     this.windowTexture  = windowTexture;
+    this.doorTexture    = doorTexture;
     this.signTexture    = signTexture;
     this.helipadTexture = helipadTexture;
     this.color          = color;
@@ -117,19 +119,24 @@ export class MyBuilding extends CGFobject {
     if (isCentral) {
       // door
       const DOOR_WIDTH = 1.2;
-      const DOOR_HEIGHT = 1.6;
+      const DOOR_HEIGHT = 1.4;
 
       s.pushMatrix();
-        s.translate(xOff, DOOR_HEIGHT / 2, this.depth / 2 + 0.02);
+        s.translate(xOff, DOOR_HEIGHT / 2 + 0.18, this.depth / 2 + 0.02);
         s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
         // Apply the window texture for the door
-        this.windowQuad.appearance.setTexture(this.windowTexture);
+        this.windowQuad.appearance.setTexture(this.doorTexture);
         this.windowQuad.display(); // Display the window quad for the door
       s.popMatrix(); // Restore previous transformation matrix
+
+
       // BOMBEIROS sign
+      const SIGN_WIDTH = 1.2;
+      const SIGN_HEIGHT = 0.5;
+
       s.pushMatrix();
         s.translate(xOff, this.floorH*1.05, this.depth/2 + 0.03);
-        s.scale(width*0.6, this.floorH*0.3, 1);
+        s.scale(SIGN_WIDTH, SIGN_HEIGHT, 1);
         this.windowQuad.appearance.setTexture(this.signTexture);
         this.windowQuad.display();
         this.windowQuad.appearance.setTexture(this.windowTexture);

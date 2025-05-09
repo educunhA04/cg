@@ -116,9 +116,12 @@ export class MyBuilding extends CGFobject {
 
     if (isCentral) {
       // door
+      const DOOR_WIDTH = 1.2;
+      const DOOR_HEIGHT = 1.6;
+
       s.pushMatrix();
-        s.translate(xOff, this.floorH/2, this.depth/2 + 0.02); // Position the door on the ground floor, slightly in front
-        s.scale(width*0.3, this.floorH*0.8, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
+        s.translate(xOff, DOOR_HEIGHT / 2, this.depth / 2 + 0.02);
+        s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
         // Apply the window texture for the door
         this.windowQuad.appearance.setTexture(this.windowTexture);
         this.windowQuad.display(); // Display the window quad for the door

@@ -54,9 +54,31 @@ export class MyScene extends CGFscene {
       [0.9, 0.9, 0.9, 1]     // building wall color
     );
 
-    this.showAxis      = true;
+    this.sideFloors = 2;
+    this.windowsPerFloor = 2;
+
+    this.updateBuilding = () => {
+      const windowWidth = 2.5;
+      const moduleCount = 3;
+      const moduleWidth = this.windowsPerFloor * windowWidth;
+      const totalWidth = moduleWidth * moduleCount;
+    
+      this.building = new MyBuilding(
+        this,
+        totalWidth,
+        this.sideFloors,
+        this.windowsPerFloor,
+        this.windowTexture,
+        this.signTexture,
+        this.helipadTexture,
+        [0.9, 0.9, 0.9, 1]
+      );
+    };
+    
+
+    this.showAxis      = false;
     this.showPanorama  = true;
-    this.showEarth     = true;
+    this.showEarth     = false;
     this.showGrass     = true;
     this.showBuilding  = true;
 
@@ -179,7 +201,6 @@ export class MyScene extends CGFscene {
     if (this.showBuilding) {
       this.pushMatrix();
       this.translate(0, 0, 0);
-      this.scale(7,7,7);
       this.building.display();
       this.popMatrix();
     }

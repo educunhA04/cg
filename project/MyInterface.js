@@ -21,6 +21,14 @@ export class MyInterface extends CGFinterface {
         this.gui.add(this.scene, 'showEarth').name('Show Earth');
         this.gui.add(this.scene, 'showGrass').name('Show Grass');
         this.gui.add(this.scene, 'showBuilding').name('Show Building');
+        // Após adicionar showBuilding, ainda dentro de init(application)
+        this.gui.add(this.scene, 'sideFloors', 1, 10, 1).name('Floors').onChange(() => {
+            this.scene.updateBuilding();
+        });
+        this.gui.add(this.scene, 'windowsPerFloor', 1, 5, 1).name('Widows per floor').onChange(() => {
+            this.scene.updateBuilding();
+        });
+  
         this.initKeys();
 
         return true;

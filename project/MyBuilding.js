@@ -41,9 +41,12 @@ export class MyBuilding extends CGFobject {
     this.color          = color;
 
     // derived dimensions
-    this.centralWidth = totalWidth / 2.5;       
-    this.sideWidth    = this.centralWidth * 0.75; 
-    this.depth        = this.centralWidth;        
+    const sideToCentralRatio = 0.6; // Use 0.6 or adjust as needed (0.5 = half, 0.75 = 75%)
+    this.centralWidth = totalWidth / (1 + 2 * sideToCentralRatio);
+    this.sideWidth = this.centralWidth * sideToCentralRatio;
+
+    this.centralDepth = 7;
+    this.sideDepth = this.centralDepth * 0.75;
     this.floorH       = 2.0;                      
 
     // sub-objects
@@ -74,23 +77,26 @@ export class MyBuilding extends CGFobject {
       -(this.sideWidth/2 + this.centralWidth/2),
       this.sideFloors,
       this.sideWidth,
+      this.sideDepth,
       false
     );
     this._drawModule(
       0,
       this.centralFloors,
       this.centralWidth,
+      this.centralDepth,
       true
     );
     this._drawModule(
       this.sideWidth/2 + this.centralWidth/2,
       this.sideFloors,
       this.sideWidth,
+      this.sideDepth,
       false
     );
   }
 
-  _drawModule(xOff, floors, width, isCentral) {
+  _drawModule(xOff, floors, width, depth, isCentral) {
     const s = this.scene;
 
     this.wallMat.apply();
@@ -98,7 +104,7 @@ export class MyBuilding extends CGFobject {
     // main block
     s.pushMatrix();
       s.translate(xOff, floors*this.floorH/2, 0);
-      s.scale(width, floors*this.floorH, this.depth);
+      s.scale(width, floors*this.floorH, depth);
       this.cube.display();
     s.popMatrix();
 
@@ -108,7 +114,7 @@ export class MyBuilding extends CGFobject {
       const y = f*this.floorH + this.floorH/2;
       for (let w = 0; w < this.windowsPerFloor; w++) {
         const x = xOff - width/2 + (w+0.5)*(width/this.windowsPerFloor);
-        const z = this.depth/2 + 0.01;
+        const z = depth / 2 + 0.01;
         s.pushMatrix();
           s.translate(x, y, z);
           this.windowQuad.display();
@@ -122,8 +128,8 @@ export class MyBuilding extends CGFobject {
       const DOOR_HEIGHT = 1.4;
 
       s.pushMatrix();
-        s.translate(xOff, DOOR_HEIGHT / 2 + 0.18, this.depth / 2 + 0.02);
-        s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
+      s.translate(xOff, DOOR_HEIGHT / 2 + 0.18, depth / 2 + 0.02);
+      s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
         // Apply the window texture for the door
         this.windowQuad.appearance.setTexture(this.doorTexture);
         this.windowQuad.display(); // Display the window quad for the door
@@ -135,7 +141,7 @@ export class MyBuilding extends CGFobject {
       const SIGN_HEIGHT = 0.5;
 
       s.pushMatrix();
-        s.translate(xOff, this.floorH*1.05, this.depth/2 + 0.03);
+      s.translate(xOff, this.floorH*1.05, depth / 2 + 0.03);
         s.scale(SIGN_WIDTH, SIGN_HEIGHT, 1);
         this.windowQuad.appearance.setTexture(this.signTexture);
         this.windowQuad.display();
@@ -143,11 +149,12 @@ export class MyBuilding extends CGFobject {
       s.popMatrix();
 
       // helipad
+
       const roofY = floors*this.floorH + 0.05;
       s.pushMatrix();
         s.translate(xOff, roofY, 0);
         s.rotate(-Math.PI/2, 1, 0, 0);
-        s.scale(width*0.6, width*0.6, 1);
+        s.scale(depth*0.6, depth*0.6, 1);
         this.helipadMat.apply();
         this.circle.display();
       s.popMatrix();

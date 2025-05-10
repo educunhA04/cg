@@ -35,7 +35,7 @@ export class MyScene extends CGFscene {
     this.windowTexture  = new CGFtexture(this, "images/window.jpg");
     this.signTexture    = new CGFtexture(this, "images/sign.jpg");
     this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
-
+    this.doorTexture = new CGFtexture(this, "images/door.png");
 
 
     // Initialize scene objects
@@ -49,6 +49,7 @@ export class MyScene extends CGFscene {
       2,                     // floors in each side module
       2,                     // WINDOWS PER FLOOR → exactly two windows each level
       this.windowTexture,    // window quad texture
+      this.doorTexture,      // door texture 
       this.signTexture,      // “BOMBEIROS” sign texture
       this.helipadTexture,   // helipad “H” texture
       [0.9, 0.9, 0.9, 1]     // building wall color
@@ -69,6 +70,7 @@ export class MyScene extends CGFscene {
         this.sideFloors,
         this.windowsPerFloor,
         this.windowTexture,
+        this.doorTexture,
         this.signTexture,
         this.helipadTexture,
         [0.9, 0.9, 0.9, 1]

@@ -62,10 +62,7 @@ export class MyTree extends CGFobject {
     this.scene.scale(this.trunkRadius, this.trunkRadius, this.trunkHeight);
     this.trunkAppearance.apply();
     
-    // Apply texture scaling
-    this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_WRAP_S, this.scene.gl.REPEAT);
-    this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_WRAP_T, this.scene.gl.REPEAT);
-    this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MIN_FILTER, this.scene.gl.LINEAR);
+  
     
     this.trunk.display();
     this.scene.popMatrix();
@@ -97,10 +94,6 @@ export class MyTree extends CGFobject {
       
       this.scene.scale(radius, levelHeight, radius);
       
-      // Apply texture scaling
-      this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_WRAP_S, this.scene.gl.REPEAT);
-      this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_WRAP_T, this.scene.gl.REPEAT);
-      this.scene.gl.texParameteri(this.scene.gl.TEXTURE_2D, this.scene.gl.TEXTURE_MIN_FILTER, this.scene.gl.LINEAR);
       
       this.cones[i].display();
       this.scene.popMatrix();

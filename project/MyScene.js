@@ -109,12 +109,12 @@ export class MyScene extends CGFscene {
 
 
     // Views 
-    this.showForest    = true;
+    this.showForest    = false;
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showEarth     = false;
     this.showGrass     = true;
-    this.showBuilding  = true;
+    this.showBuilding  = false;
     this.showHeli      = true;
     
     this.enableTextures(true);
@@ -246,7 +246,7 @@ export class MyScene extends CGFscene {
     if (this.showHeli) {
       this.pushMatrix();
       this.scale(1.5,1.5,1.5);
-      this.translate(0, 5, 0);
+      this.translate(0, -6.7, 0);
       this.heli.display();
       this.popMatrix();
     }

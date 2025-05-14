@@ -3,6 +3,7 @@ import { MySphere } from './MySphere.js';
 import { MyCylinder } from './MyCylinder.js';
 import { MyCone } from './MyCone.js';
 import { MyCube } from './MyCube.js';
+import { CGFtexture } from '../lib/CGF.js';
 
 export class MyHeli extends CGFobject {
   constructor(scene) {
@@ -10,8 +11,7 @@ export class MyHeli extends CGFobject {
     this.scene = scene;
 
     // Main components
-    this.body = new MyCylinder(scene, 30, 5);
-    this.body1 = new MySphere(scene, 20, 10);
+    this.body = new MySphere(scene, 20, 10);
     this.cockpit = new MySphere(scene, 20, 10);
     this.tailBoom = new MyCylinder(scene, 10, 4);
     this.tailFin = new MyCube(scene);
@@ -19,8 +19,11 @@ export class MyHeli extends CGFobject {
     // Rotors
     this.mainRotor = new MyCylinder(scene, 10, 4);
     this.mainRotorBlade = new MyCube(scene);
-    this.tailRotor = new MyCube(scene);
-    
+
+    // In the constructor, replace the tail rotor components with:
+    this.tailRotorHub = new MyCylinder(scene, 6, 2);
+    this.tailRotorBlade = new MyCube(scene);
+
     // Landing gear
     this.skid = new MyCylinder(scene, 10, 2);
     this.skidSupport = new MyCylinder(scene, 10, 2);
@@ -29,58 +32,94 @@ export class MyHeli extends CGFobject {
     this.rope = new MyCylinder(scene, 6, 2);
     this.bucket = new MyCylinder(scene, 10, 4);
 
-    // Materials
-    this.heliMat = new CGFappearance(scene);
-    this.heliMat.setAmbient(0.6, 0.6, 0.6, 1);
-    this.heliMat.setDiffuse(0.7, 0.2, 0.2, 1); // Red color
-    this.heliMat.setSpecular(0.1, 0.1, 0.1, 1);
-    this.heliMat.setShininess(10);
+    // Initialize textures  
+    this.initTextures();
+    // Initialize materials
+    this.initMaterials();
+  }
 
-    this.glassMat = new CGFappearance(scene);
-    this.glassMat.setAmbient(0.2, 0.2, 0.8, 0.7);
-    this.glassMat.setDiffuse(0.2, 0.2, 0.8, 0.7);
-    this.glassMat.setSpecular(0.8, 0.8, 0.8, 0.7);
-    this.glassMat.setShininess(120);
+  initTextures() {
+    // Load high-resolution textures
+    this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');
+    this.bodyDoorTexture = new CGFtexture(this.scene, 'images/heli_body2.png');
+    this.metalTexture = new CGFtexture(this.scene, 'images/metal_plate.png');
+    this.glassTexture = new CGFtexture(this.scene, 'images/heli_glass.png');
+    this.rotorTexture = new CGFtexture(this.scene, 'images/carbon_fiber.png');
+  }
 
-    this.metalMat = new CGFappearance(scene);
+  initMaterials() {
+
+    // --- Door Material ---
+    this.heliMatDoor = new CGFappearance(this.scene);
+    this.heliMatDoor.setTexture(this.bodyDoorTexture);
+    this.heliMatDoor.setTextureWrap('REPEAT', 'REPEAT');
+    this.heliMatDoor.setAmbient(0.4, 0.4, 0.4, 1);
+    this.heliMatDoor.setDiffuse(0.8, 0.8, 0.8, 1);
+    this.heliMatDoor.setSpecular(0.3, 0.3, 0.3, 1);
+    this.heliMatDoor.setShininess(30);
+
+
+    // --- Body Material ---
+    this.heliMat = new CGFappearance(this.scene);
+    this.heliMat.setTexture(this.bodyTexture);
+    this.heliMat.setTextureWrap('REPEAT', 'REPEAT');
+    this.heliMat.setAmbient(0.4, 0.4, 0.4, 1);
+    this.heliMat.setDiffuse(0.8, 0.8, 0.8, 1);
+    this.heliMat.setSpecular(0.3, 0.3, 0.3, 1);
+    this.heliMat.setShininess(30);
+
+    // --- Cockpit Glass Material ---
+    this.glassMat = new CGFappearance(this.scene);
+    this.glassMat.setTexture(this.glassTexture);
+    this.glassMat.setTextureWrap('REPEAT', 'REPEAT');
+    this.glassMat.setAmbient(0.4, 0.4, 0.6, 0.5);  
+    this.glassMat.setDiffuse(0.5, 0.5, 0.8, 0.5);  
+    this.glassMat.setSpecular(1.0, 1.0, 1.0, 0.5); 
+    this.glassMat.setShininess(150);
+
+
+    // --- Metal Material ---
+    this.metalMat = new CGFappearance(this.scene);
+    this.metalMat.setTexture(this.metalTexture);
+    this.metalMat.setTextureWrap('REPEAT', 'REPEAT');
     this.metalMat.setAmbient(0.3, 0.3, 0.3, 1);
-    this.metalMat.setDiffuse(0.7, 0.7, 0.7, 1);
+    this.metalMat.setDiffuse(0.8, 0.8, 0.8, 1);
     this.metalMat.setSpecular(0.9, 0.9, 0.9, 1);
     this.metalMat.setShininess(100);
+
+    // --- Rotor Material ---
+    this.rotorMat = new CGFappearance(this.scene);
+    this.rotorMat.setTexture(this.rotorTexture);
+    this.rotorMat.setTextureWrap('REPEAT', 'REPEAT');
+    this.rotorMat.setAmbient(0.2, 0.2, 0.2, 1);
+    this.rotorMat.setDiffuse(0.5, 0.5, 0.5, 1);
+    this.rotorMat.setSpecular(0.1, 0.1, 0.1, 1);
+    this.rotorMat.setShininess(10);
+
   }
 
   display() {
     const s = this.scene;
 
     // Main body
-    /*
-    s.pushMatrix();
-      s.translate(0, 20.4, -0.1);
-      s.rotate(Math.PI/2, 1, 0, 0);
-      s.scale(1.2, 4, 1); // Wider and flatter body
-      this.heliMat.apply();
-      this.body.display();
-    s.popMatrix();
-    */
-
     s.pushMatrix();
       s.translate(0, 20.2, 0);
-      s.scale(1.1, 1, 4);
+      s.scale(1.4, 1, 4);
       this.heliMat.apply();
-      this.body1.display();
+      this.body.display();
     s.popMatrix();
 
     s.pushMatrix();
       s.translate(0, 20.5, -0.4);
-      s.scale(1, 1, 3.8);
-      this.heliMat.apply();
-      this.body1.display();
+      s.scale(1.4, 1.3, 3.8);
+      this.heliMatDoor.apply();
+      this.body.display();
     s.popMatrix();
 
     // Cockpit (glass)
     s.pushMatrix();
       s.translate(0, 20.5, 2);
-      s.scale(0.8, 0.8, 1.9);
+      s.scale(1, 1, 1.9);
       this.glassMat.apply();
       this.cockpit.display();
     s.popMatrix();
@@ -92,19 +131,13 @@ export class MyHeli extends CGFobject {
       this.heliMat.apply();
       this.tailBoom.display();
     s.popMatrix();
-
-    // Tail fin
-    s.pushMatrix();
-      s.translate(0, 20.5, -10);
-      s.scale(0.8, 0.5, 0.1);
-      this.heliMat.apply();
-      this.tailFin.display();
-    s.popMatrix();
+   
 
     // Main rotor hub
     s.pushMatrix();
-      s.translate(0, 21.6, 0);
-      s.scale(0.3, 1.5, 0.3);
+      s.translate(0, 21.5, -0.1);
+      s.scale(0.3, 1.1, 0.3);
+      this.rotorMat.apply();
       this.mainRotor.display();
     s.popMatrix();
 
@@ -120,14 +153,34 @@ export class MyHeli extends CGFobject {
       s.popMatrix();
     }
 
-    // Tail rotor
-    for (let i = 0; i < 4; i++) {
+     // Tail fin
+    s.pushMatrix();
+      s.translate(0, 20.8, -9.9);  
+      s.rotate(Math.PI/2, 1, 0, 0); 
+      s.scale(0.2, 1, 2.1);       
+      this.heliMat.apply();
+      this.tailFin.display();
+    s.popMatrix();
+
+
+    // Tail rotor hub
+    s.pushMatrix();
+      s.translate(0.4, 21.4, -10.2); 
+      s.rotate(Math.PI/2, 0, 0, 1); 
+      s.scale(0.2, 0.5, 0.2);
+      this.rotorMat.apply();
+      this.tailRotorHub.display();
+    s.popMatrix();
+
+    // Tail rotor blades (2 blades, mounted vertically on the side)
+    for (let i = 0; i < 2; i++) {
       s.pushMatrix();
-        s.translate(0, 20.4, -10.2);
-        s.rotate(0, 1, i * Math.PI/2, 0);
-        s.scale(0.2, 1.5, 0.1);
+        s.translate(0.6, 21.4, -10.2); 
+        s.rotate(i * Math.PI, 1, 0, 0); 
+        s.translate(0, 0, 0.5); 
+        s.scale(0.05, 0.3, 1.5); 
         this.metalMat.apply();
-        this.tailRotor.display();
+        this.tailRotorBlade.display();
       s.popMatrix();
     }
     
@@ -183,8 +236,8 @@ export class MyHeli extends CGFobject {
       this.skidSupport.display();
     s.popMatrix();
 
-    /*
-    // Water bucket (optional)
+    
+    // Water bucket 
     s.pushMatrix();
       s.translate(0, 18, 0);
       s.rotate(Math.PI/2, 1, 0, 0);
@@ -192,13 +245,13 @@ export class MyHeli extends CGFobject {
       this.bucket.display();
     s.popMatrix();
 
-    // Rope
+    // Rope 
     s.pushMatrix();
         s.translate(0, 18.5, 0);
         s.scale(0.05, 1, 0.05);
         this.metalMat.apply();
         this.rope.display();
     s.popMatrix();
-    */
+    
   }
 }

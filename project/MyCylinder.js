@@ -12,11 +12,13 @@ export class MyCylinder extends CGFobject {
         this.vertices = [];
         this.normals = [];
         this.indices = [];
+        this.texCoords = [];
 
         const angleStep = 2 * Math.PI / this.slices;
         const zStep = 1 / this.stacks;
+        const radius = 0.5; // Raio padrão para as tampas
 
-        // Generate vertices and normals (shared)
+        // Generate vertices and normals for the side surface
         for (let i = 0; i <= this.slices; i++) {
             const angle = i * angleStep;
             const x = Math.cos(angle);
@@ -24,14 +26,28 @@ export class MyCylinder extends CGFobject {
 
             for (let j = 0; j <= this.stacks; j++) {
                 const z = j * zStep;
+                // Vertices laterais
                 this.vertices.push(x, y, z);
-                this.normals.push(x, y, 0);  // Already normalized
+                this.normals.push(x, y, 0);
+                this.texCoords.push(i/this.slices, j/this.stacks);
             }
         }
 
+        // Generate vertices for the top cap (z = 1)
+        this.vertices.push(0, 0, 1); // Centro da tampa superior
+        this.normals.push(0, 0, 1);
+        this.texCoords.push(0.5, 0.5);
+        
+        // Generate vertices for the bottom cap (z = 0)
+        this.vertices.push(0, 0, 0); // Centro da tampa inferior
+        this.normals.push(0, 0, -1);
+        this.texCoords.push(0.5, 0.5);
+
+        const centerTopIndex = (this.slices + 1) * (this.stacks + 1);
+        const centerBottomIndex = centerTopIndex + 1;
         const vertsPerSlice = this.stacks + 1;
 
-        // Indices for both faces (one side, but double-sided render)
+        // Indices for the side surface
         for (let i = 0; i < this.slices; i++) {
             for (let j = 0; j < this.stacks; j++) {
                 const a = i * vertsPerSlice + j;
@@ -47,6 +63,16 @@ export class MyCylinder extends CGFobject {
                 this.indices.push(a, c, b);
                 this.indices.push(a, d, c);
             }
+
+            // Indices for the top cap (triangles fanning out from center)
+            const topVertex = i * vertsPerSlice + this.stacks;
+            const nextTopVertex = ((i + 1) % this.slices) * vertsPerSlice + this.stacks;
+            this.indices.push(centerTopIndex, topVertex, nextTopVertex);
+
+            // Indices for the bottom cap (triangles fanning out from center)
+            const bottomVertex = i * vertsPerSlice;
+            const nextBottomVertex = ((i + 1) % this.slices) * vertsPerSlice;
+            this.indices.push(centerBottomIndex, nextBottomVertex, bottomVertex);
         }
 
         this.primitiveType = this.scene.gl.TRIANGLES;

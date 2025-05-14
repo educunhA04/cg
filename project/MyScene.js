@@ -89,27 +89,16 @@ export class MyScene extends CGFscene {
       );
     };
     
-    // Tree
-    this.tree = new MyTree(
-      this,
-      10,               // tilt angle
-      'z',              // tilt axis
-      0.4,              // trunk base radius
-      5.0,              // total height
-      [0.2, 0.6, 0.2]   // canopy color (RGB)
-    );
-
     // Forest
     // Create a forest with 5 rows, 4 columns, covering 40x30 area
     this.forest = new MyForest(this, 5, 4, 40, 30);
 
-    this.showForest = true;
+    this.showForest    = true;
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showEarth     = false;
     this.showGrass     = true;
     this.showBuilding  = true;
-    this.showTree = true;
 
 
     this.enableTextures(true);
@@ -234,17 +223,10 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
-    //Tree
-    if (this.showTree) {
-      this.pushMatrix();
-      this.translate(-10, 0, -10); // Adjust position
-      this.tree.display();
-      this.popMatrix();
-    }
-    
     //Forest
     if (this.showForest) {
       this.pushMatrix();
+      this.translate(-20, 0, -20);
       this.forest.display();
       this.popMatrix();
     }

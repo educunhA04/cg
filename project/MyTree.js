@@ -54,8 +54,6 @@ export class MyTree extends CGFobject {
     this.canopyAppearance.apply();
     const levelHeight = this.canopyHeight / this.canopyLevels;
     const overlap = 0.2; // small overlap between cones
-
-
     
     for (let i = 0; i < this.canopyLevels; i++) {
       this.scene.pushMatrix();
@@ -70,6 +68,7 @@ export class MyTree extends CGFobject {
         const tiltIncrement = this.tiltAngle * (i / this.canopyLevels);
         if (this.tiltAxis === 'x') {
           this.scene.rotate(tiltIncrement, 1, 0, 0);
+          
         } else if (this.tiltAxis === 'z') {
           this.scene.rotate(tiltIncrement, 0, 0, 1);
         }

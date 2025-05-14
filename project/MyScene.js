@@ -5,6 +5,8 @@ import { MyPanorama } from "./MyPanorama.js";
 import { MyWindow } from "./MyWindow.js";
 import { MyBuilding } from "./MyBuilding.js";
 import { MyTree } from "./MyTree.js";
+import { MyForest } from "./MyForest.js";
+
 
 /**
  * MyScene
@@ -97,7 +99,11 @@ export class MyScene extends CGFscene {
       [0.2, 0.6, 0.2]   // canopy color (RGB)
     );
 
+    // Forest
+    // Create a forest with 5 rows, 4 columns, covering 40x30 area
+    this.forest = new MyForest(this, 5, 4, 40, 30);
 
+    this.showForest = true;
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showEarth     = false;
@@ -236,5 +242,11 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
     
+    //Forest
+    if (this.showForest) {
+      this.pushMatrix();
+      this.forest.display();
+      this.popMatrix();
+    }
   }
 }

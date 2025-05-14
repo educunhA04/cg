@@ -4,6 +4,9 @@ import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
 import { MyWindow } from "./MyWindow.js";
 import { MyBuilding } from "./MyBuilding.js";
+import { MyTree } from "./MyTree.js";
+import { MyForest } from "./MyForest.js";
+
 
 /**
  * MyScene
@@ -37,12 +40,21 @@ export class MyScene extends CGFscene {
     this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
     this.doorTexture = new CGFtexture(this, "images/door.png");
 
+    // Grass Appearance 
+    // Grass Appearance
+    this.grassAppearance = new CGFappearance(this);
+    this.grassAppearance.setTexture(this.grassTexture);
+    this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');
+    this.grassAppearance.setAmbient(1.0, 1.0, 1.0, 1.0);
+    this.grassAppearance.setDiffuse(1.0, 1.0, 1.0, 1.0);
 
     // Initialize scene objects
     this.axis = new CGFaxis(this, 20, 1);
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
     this.panorama = new MyPanorama(this, this.panoramaTexture);
+
+    //Building
     this.building = new MyBuilding(
       this,
       12,                    // total width across all 3 modules
@@ -52,7 +64,7 @@ export class MyScene extends CGFscene {
       this.doorTexture,      // door texture 
       this.signTexture,      // “BOMBEIROS” sign texture
       this.helipadTexture,   // helipad “H” texture
-      [0.9, 0.9, 0.9, 1]     // building wall color
+      [0.98, 0.5, 0.45, 1.0] // building wall color
     );
 
     this.sideFloors = 2;
@@ -73,16 +85,21 @@ export class MyScene extends CGFscene {
         this.doorTexture,
         this.signTexture,
         this.helipadTexture,
-        [0.9, 0.9, 0.9, 1]
+        [0.98, 0.5, 0.45, 1.0]
       );
     };
     
+    // Forest
+    // Create a forest with 5 rows, 4 columns, covering 40x30 area
+    this.forest = new MyForest(this, 5, 4, 40, 30);
 
+    this.showForest    = true;
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showEarth     = false;
     this.showGrass     = true;
     this.showBuilding  = true;
+
 
     this.enableTextures(true);
 
@@ -167,7 +184,6 @@ export class MyScene extends CGFscene {
       this.panorama.display();
       this.popMatrix();
     }
-    
 
     // Axis
     if (this.showAxis) {
@@ -207,5 +223,12 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
+    //Forest
+    if (this.showForest) {
+      this.pushMatrix();
+      this.translate(-20, 0, -20);
+      this.forest.display();
+      this.popMatrix();
+    }
   }
 }

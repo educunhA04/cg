@@ -11,19 +11,18 @@ import {CGFobject} from '../lib/CGF.js';
 */
 export class MyPlane extends CGFobject {
 	constructor(scene, nrDivs, minS, maxS, minT, maxT) {
-		super(scene);
-		// nrDivs = 1 if not provided
-		nrDivs = typeof nrDivs !== 'undefined' ? nrDivs : 1;
-		this.nrDivs = nrDivs;
-		this.patchLength = 1.0 / nrDivs;
-		this.minS = minS || 0;
-		this.maxS = maxS || 1;
-		this.minT = minT || 0;
-		this.maxT = maxT || 1;
-		this.q = (this.maxS - this.minS) / this.nrDivs;
-		this.w = (this.maxT - this.minT) / this.nrDivs;
-		this.initBuffers();
-	}
+    super(scene);
+    nrDivs = typeof nrDivs !== 'undefined' ? nrDivs : 1;
+    this.nrDivs = nrDivs;
+    this.patchLength = 1.0 / nrDivs;
+    this.minS = minS || 0;
+    this.maxS = maxS || 100;  
+    this.minT = minT || 0;
+    this.maxT = maxT || 100;  
+    this.q = (this.maxS - this.minS) / this.nrDivs;
+    this.w = (this.maxT - this.minT) / this.nrDivs;
+    this.initBuffers();
+  }
 	initBuffers() {
 		// Generate vertices, normals, and texCoords
 		this.vertices = [];

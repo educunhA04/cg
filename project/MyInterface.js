@@ -28,7 +28,11 @@ export class MyInterface extends CGFinterface {
         this.gui.add(this.scene, 'windowsPerFloor', 1, 5, 1).name('Widows per floor').onChange(() => {
             this.scene.updateBuilding();
         });
-  
+
+        // forest
+
+        this.gui.add(this.scene, 'showForest').name('Show Forest');
+
         this.initKeys();
 
         return true;

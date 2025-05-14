@@ -39,8 +39,9 @@ export class MyScene extends CGFscene {
     this.signTexture    = new CGFtexture(this, "images/sign.jpg");
     this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
     this.doorTexture = new CGFtexture(this, "images/door.png");
+    this.leavesTexture = new CGFtexture(this, "images/folhas.png");
+    this.trunkTexture = new CGFtexture(this, "images/tronco.png");
 
-    // Grass Appearance 
     // Grass Appearance
     this.grassAppearance = new CGFappearance(this);
     this.grassAppearance.setTexture(this.grassTexture);
@@ -91,8 +92,16 @@ export class MyScene extends CGFscene {
     
     // Forest
     // Create a forest with 5 rows, 4 columns, covering 40x30 area
-    this.forest = new MyForest(this, 5, 4, 40, 30);
+    this.numTrees = 50;
 
+    this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
+
+    this.updateForest = () => {
+        this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
+    };
+
+
+    // Views 
     this.showForest    = true;
     this.showAxis      = false;
     this.showPanorama  = true;
@@ -109,13 +118,6 @@ export class MyScene extends CGFscene {
     this.earthAppearance.setTexture(this.earthTexture);
     this.earthAppearance.setTextureWrap('REPEAT', 'REPEAT');
 
-    // Grass Appearance
-    this.grassAppearance = new CGFappearance(this);
-    this.grassAppearance.setTexture(this.grassTexture);
-    this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');
-    this.grassAppearance.setAmbient(1.0, 1.0, 1.0, 1.0);
-    this.grassAppearance.setDiffuse(1.0, 1.0, 1.0, 1.0);
-    this.setUpdatePeriod(50);
   }
 
   initLights() {
@@ -139,7 +141,6 @@ export class MyScene extends CGFscene {
     var text = "Keys pressed: ";
     var keysPressed = false;
 
-    // Check for key codes e.g. in https://keycode.info/
     if (this.gui.isKeyPressed("KeyW")) {
       text += " W ";
       keysPressed = true;
@@ -226,7 +227,7 @@ export class MyScene extends CGFscene {
     //Forest
     if (this.showForest) {
       this.pushMatrix();
-      this.translate(-20, 0, -20);
+      this.translate(-20, -0.5, -20);
       this.forest.display();
       this.popMatrix();
     }

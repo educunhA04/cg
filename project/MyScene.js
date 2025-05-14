@@ -89,14 +89,14 @@ export class MyScene extends CGFscene {
     
     // Tree
     this.tree = new MyTree(
-      this,             // scene
-      20,               // angle in degrees
+      this,
+      10,               // tilt angle
       'z',              // tilt axis
-      0.5,              // trunk base radius
-      6.0,              // total height
-      [0.2, 0.6, 0.2]    // canopy color (greenish)
+      0.4,              // trunk base radius
+      5.0,              // total height
+      [0.2, 0.6, 0.2]   // canopy color (RGB)
     );
-    
+
 
     this.showAxis      = false;
     this.showPanorama  = true;

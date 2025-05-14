@@ -1,81 +1,76 @@
-// MyTree.js
-import { CGFobject, CGFappearance } from '../lib/CGF.js';
+import { CGFobject } from '../lib/CGF.js';
+import { MyCylinder } from './MyCylinder.js';
 import { MyCone } from './MyCone.js';
-import { MyPyramid } from './MyPyramid.js';
+import { CGFappearance } from '../lib/CGF.js';
 
 export class MyTree extends CGFobject {
-  /**
-   * @param {CGFscene} scene
-   * @param {number} angleDeg - tilt angle in degrees
-   * @param {string} axis - 'x' or 'z'
-   * @param {number} trunkRadius
-   * @param {number} treeHeight
-   * @param {number[]} canopyColor - [r, g, b] in range 0-1
-   */
-  constructor(scene, angleDeg, axis, trunkRadius, treeHeight, canopyColor) {
+  constructor(scene, tiltAngle, tiltAxis, trunkRadius, treeHeight, canopyColor) {
     super(scene);
-    this.angle = (angleDeg * Math.PI) / 180;
-    this.axis = axis.toLowerCase();
+    this.tiltAngle = tiltAngle * Math.PI / 180; // Convert to radians
+    this.tiltAxis = tiltAxis;
     this.trunkRadius = trunkRadius;
     this.treeHeight = treeHeight;
     this.canopyColor = canopyColor;
 
-    this.trunkHeight = treeHeight * 0.2;
-    this.canopyHeight = treeHeight * 0.8;
-    this.numPyramids = Math.floor(this.canopyHeight * 1.2);
+    // Height distribution
+    this.trunkHeight = this.treeHeight * 0.1; // 20% of total height
+    this.canopyHeight = this.treeHeight * 0.8; // 80% of total height
 
-    // Appearances
-    this.trunkAppearance = new CGFappearance(scene);
-    this.trunkAppearance.setAmbient(0.3, 0.2, 0.1, 1);
-    this.trunkAppearance.setDiffuse(0.4, 0.3, 0.2, 1);
+    // Initialize trunk (cylinder)
+    this.trunk = new MyCylinder(this.scene, 16, 1); // Reduced stacks for smoother appearance
 
-    this.canopyAppearance = new CGFappearance(scene);
-    this.canopyAppearance.setAmbient(...this.canopyColor, 1);
-    this.canopyAppearance.setDiffuse(...this.canopyColor, 1);
-
-    // Objects
-    this.trunk = new MyCone(scene, 20, this.trunkRadius, this.trunkHeight);
-
-    this.pyramids = [];
-    for (let i = 0; i < this.numPyramids; i++) {
-      const scaleFactor = 1 - i / this.numPyramids;
-      const radius = this.trunkRadius * (1.5 + scaleFactor);
-      const height = this.canopyHeight / this.numPyramids;
-      this.pyramids.push(new MyPyramid(scene, radius, height));
+    // Initialize canopy (cones)
+    this.canopyLevels = 3; // Fixed number of levels for simplicity
+    this.cones = [];
+    for (let i = 0; i < this.canopyLevels; i++) {
+      this.cones.push(new MyCone(this.scene, 16, 1));
     }
+
+    // Trunk appearance (brown)
+    this.trunkAppearance = new CGFappearance(this.scene);
+    this.trunkAppearance.setAmbient(0.55, 0.27, 0.07, 1.0);
+    this.trunkAppearance.setDiffuse(0.55, 0.27, 0.07, 1.0);
+
+    // Canopy appearance (green)
+    this.canopyAppearance = new CGFappearance(this.scene);
+    this.canopyAppearance.setAmbient(...this.canopyColor, 1.0);
+    this.canopyAppearance.setDiffuse(...this.canopyColor, 1.0);
   }
 
   display() {
-    const s = this.scene;
+    this.scene.pushMatrix();
 
-    s.pushMatrix();
-
-    // Inclination
-    if (this.axis === 'x') {
-      s.rotate(this.angle, 0, 0, 1);
-    } else if (this.axis === 'z') {
-      s.rotate(-this.angle, 1, 0, 0);
+    // Apply tilt (if any)
+    if (this.tiltAxis === 'x') {
+      this.scene.rotate(this.tiltAngle, 1, 0, 0);
+    } else if (this.tiltAxis === 'z') {
+      this.scene.rotate(this.tiltAngle, 0, 0, 1);
     }
 
-    // Draw trunk
-    s.pushMatrix();
+    // --- TRUNK ---
+    this.scene.pushMatrix();
+    this.scene.translate(0, this.trunkHeight / 2, 0); // Center trunk vertically
+    this.scene.rotate(-Math.PI / 2, 1, 0, 0); // Rotate to vertical
+    this.scene.scale(this.trunkRadius, this.trunkHeight, this.trunkRadius); // Scale to desired size
     this.trunkAppearance.apply();
     this.trunk.display();
-    s.popMatrix();
+    this.scene.popMatrix();
 
-    // Draw canopy
-    let yOffset = this.trunkHeight;
+    // --- CANOPY ---
     this.canopyAppearance.apply();
-    for (let i = 0; i < this.numPyramids; i++) {
-      const pyramid = this.pyramids[i];
-      const height = this.canopyHeight / this.numPyramids;
-      s.pushMatrix();
-      s.translate(0, yOffset, 0);
-      pyramid.display();
-      s.popMatrix();
-      yOffset += height * 0.9; // small overlap
+    const levelHeight = this.canopyHeight / this.canopyLevels;
+    const overlap = 0.2; // Slight overlap between cones
+
+    for (let i = 0; i < this.canopyLevels; i++) {
+      this.scene.pushMatrix();
+      const yOffset = this.trunkHeight + i * levelHeight * (1 - overlap); // Position above trunk
+      const radius = this.trunkRadius * 2 * (1 - i / this.canopyLevels); // Decreasing radius
+      this.scene.translate(0, yOffset, 0);
+      this.scene.scale(radius, levelHeight, radius);
+      this.cones[i].display();
+      this.scene.popMatrix();
     }
 
-    s.popMatrix();
+    this.scene.popMatrix();
   }
 }

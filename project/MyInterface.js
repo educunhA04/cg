@@ -29,9 +29,13 @@ export class MyInterface extends CGFinterface {
             this.scene.updateBuilding();
         });
 
-        // forest
+        // Forest
 
         this.gui.add(this.scene, 'showForest').name('Show Forest');
+        this.gui.add(this.scene, 'numTrees', 1, 100, 5).name('Number of Trees').onChange(() => {
+            this.scene.updateForest();
+        });
+
 
         this.initKeys();
 

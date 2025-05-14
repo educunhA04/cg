@@ -2,15 +2,16 @@ import { CGFobject } from '../lib/CGF.js';
 import { MyTree } from './MyTree.js';
 
 export class MyForest extends CGFobject {
-  constructor(scene, rows, cols, areaWidth, areaDepth, numoftrees) {
-    super(scene);
-    this.rows = rows;
-    this.cols = cols;
-    this.areaWidth = areaWidth;
-    this.areaDepth = areaDepth;
-    this.trees = [];
-    this.generateForest();
-  }
+    constructor(scene, rows, cols, areaWidth, areaDepth, numoftrees) {
+        super(scene);
+        this.rows = rows;
+        this.cols = cols;
+        this.areaWidth = areaWidth;
+        this.areaDepth = areaDepth;
+        this.numTrees = numoftrees; // Armazene o número de árvores
+        this.trees = [];
+        this.generateForest();
+    }
 
     generateForest() {
         const minDistance = 1.5; // Minimum distance between trees to avoid overlap
@@ -19,7 +20,7 @@ export class MyForest extends CGFobject {
         // Calculate approximate number of trees based on area density
         const targetTreeCount = Math.floor((this.areaWidth * this.areaDepth) / 10);
         
-        for (let i = 0; i < targetTreeCount; i++) {
+        for (let i = 0; i < this.numTrees; i++) {
             let placed = false;
             let attempts = 0;
             

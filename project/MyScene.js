@@ -227,6 +227,7 @@ export class MyScene extends CGFscene {
     if (this.showBuilding) {
       this.pushMatrix();
       this.translate(0, 0, 0);
+      this.scale(3, 3, 3);  
       this.building.display();
       this.popMatrix();
     }
@@ -234,7 +235,8 @@ export class MyScene extends CGFscene {
     //Forest
     if (this.showForest) {
       this.pushMatrix();
-      this.translate(-20, -0.5, -20);
+      this.scale(3, 3, 3);
+      this.translate(-10, -0.5, -20);
       this.forest.display();
       this.popMatrix();
     }
@@ -243,6 +245,8 @@ export class MyScene extends CGFscene {
     //Heli
     if (this.showHeli) {
       this.pushMatrix();
+      this.scale(1.5,1.5,1.5);
+      this.translate(0, 5, 0);
       this.heli.display();
       this.popMatrix();
     }

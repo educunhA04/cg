@@ -13,11 +13,11 @@ export class MyTree extends CGFobject {
     this.canopyColor = canopyColor;
 
     // Height distribution
-    this.trunkHeight = this.treeHeight * 0.1; // 20% of total height
+    this.trunkHeight = this.treeHeight * 0.2; // 20% of total height
     this.canopyHeight = this.treeHeight * 0.8; // 80% of total height
 
     // Initialize trunk (cylinder)
-    this.trunk = new MyCylinder(this.scene, 16, 1); // Reduced stacks for smoother appearance
+    this.trunk = new MyCylinder(this.scene, 16, 1);
 
     // Initialize canopy (cones)
     this.canopyLevels = 3; // Fixed number of levels for simplicity
@@ -39,19 +39,13 @@ export class MyTree extends CGFobject {
 
   display() {
     this.scene.pushMatrix();
-
-    // Apply tilt (if any)
-    if (this.tiltAxis === 'x') {
-      this.scene.rotate(this.tiltAngle, 1, 0, 0);
-    } else if (this.tiltAxis === 'z') {
-      this.scene.rotate(this.tiltAngle, 0, 0, 1);
-    }
+    this.scene.translate(0, -0.45, 0);
 
     // --- TRUNK ---
     this.scene.pushMatrix();
     this.scene.translate(0, this.trunkHeight / 2, 0); // Center trunk vertically
     this.scene.rotate(-Math.PI / 2, 1, 0, 0); // Rotate to vertical
-    this.scene.scale(this.trunkRadius, this.trunkHeight, this.trunkRadius); // Scale to desired size
+    this.scene.scale(this.trunkRadius, this.trunkRadius, this.trunkHeight); // Scale to desired size
     this.trunkAppearance.apply();
     this.trunk.display();
     this.scene.popMatrix();
@@ -59,13 +53,28 @@ export class MyTree extends CGFobject {
     // --- CANOPY ---
     this.canopyAppearance.apply();
     const levelHeight = this.canopyHeight / this.canopyLevels;
-    const overlap = 0.2; // Slight overlap between cones
+    const overlap = 0.2; // small overlap between cones
 
+
+    
     for (let i = 0; i < this.canopyLevels; i++) {
       this.scene.pushMatrix();
-      const yOffset = this.trunkHeight + i * levelHeight * (1 - overlap); // Position above trunk
-      const radius = this.trunkRadius * 2 * (1 - i / this.canopyLevels); // Decreasing radius
+      const yOffset = this.trunkHeight + i * levelHeight * (1 - overlap);
+      const radius = this.trunkRadius * 2 * (1 - i / this.canopyLevels);
+
+      // Position the cone
       this.scene.translate(0, yOffset, 0);
+      
+      // First cone (i=0) has no tilt, subsequent cones get increasing tilt
+      if (i > 0) {
+        const tiltIncrement = this.tiltAngle * (i / this.canopyLevels);
+        if (this.tiltAxis === 'x') {
+          this.scene.rotate(tiltIncrement, 1, 0, 0);
+        } else if (this.tiltAxis === 'z') {
+          this.scene.rotate(tiltIncrement, 0, 0, 1);
+        }
+      }
+
       this.scene.scale(radius, levelHeight, radius);
       this.cones[i].display();
       this.scene.popMatrix();

@@ -6,6 +6,7 @@ import { MyWindow } from "./MyWindow.js";
 import { MyBuilding } from "./MyBuilding.js";
 import { MyTree } from "./MyTree.js";
 import { MyForest } from "./MyForest.js";
+import { MyHeli } from './MyHeli.js';
 
 
 /**
@@ -100,6 +101,12 @@ export class MyScene extends CGFscene {
         this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
     };
 
+    // Heli
+    this.heli = new MyHeli(this);
+
+
+
+
 
     // Views 
     this.showForest    = true;
@@ -108,8 +115,8 @@ export class MyScene extends CGFscene {
     this.showEarth     = false;
     this.showGrass     = true;
     this.showBuilding  = true;
-
-
+    this.showHeli      = true;
+    
     this.enableTextures(true);
 
     // Appearance
@@ -229,6 +236,14 @@ export class MyScene extends CGFscene {
       this.pushMatrix();
       this.translate(-20, -0.5, -20);
       this.forest.display();
+      this.popMatrix();
+    }
+
+
+    //Heli
+    if (this.showHeli) {
+      this.pushMatrix();
+      this.heli.display();
       this.popMatrix();
     }
   }

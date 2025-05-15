@@ -30,12 +30,13 @@ export class MyInterface extends CGFinterface {
         });
 
         // Forest
-
         this.gui.add(this.scene, 'showForest').name('Show Forest');
         this.gui.add(this.scene, 'numTrees', 1, 100, 5).name('Number of Trees').onChange(() => {
             this.scene.updateForest();
         });
 
+        // Heli
+        this.gui.add(this.scene, 'showHeli').name('Show Heli');
 
         this.initKeys();
 

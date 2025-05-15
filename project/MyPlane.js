@@ -16,9 +16,9 @@ export class MyPlane extends CGFobject {
     this.nrDivs = nrDivs;
     this.patchLength = 1.0 / nrDivs;
     this.minS = minS || 0;
-    this.maxS = maxS || 100;  
+    this.maxS = maxS || 300;  
     this.minT = minT || 0;
-    this.maxT = maxT || 100;  
+    this.maxT = maxT || 300;  
     this.q = (this.maxS - this.minS) / this.nrDivs;
     this.w = (this.maxT - this.minT) / this.nrDivs;
     this.initBuffers();

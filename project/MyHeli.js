@@ -42,6 +42,7 @@ export class MyHeli extends CGFobject {
     // Load high-resolution textures
     this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');
     this.bodyDoorTexture = new CGFtexture(this.scene, 'images/heli_body2.png');
+    this.bodyTexture3 = new CGFtexture(this.scene, 'images/heli_body3.png');
     this.metalTexture = new CGFtexture(this.scene, 'images/metal_plate.png');
     this.glassTexture = new CGFtexture(this.scene, 'images/heli_glass.png');
     this.rotorTexture = new CGFtexture(this.scene, 'images/carbon_fiber.png');
@@ -67,6 +68,15 @@ export class MyHeli extends CGFobject {
     this.heliMat.setDiffuse(0.8, 0.8, 0.8, 1);
     this.heliMat.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMat.setShininess(30);
+
+    // --- Body Material 3 ---
+    this.heliMat3 = new CGFappearance(this.scene);
+    this.heliMat3.setTexture(this.bodyTexture3);
+    this.heliMat3.setTextureWrap('REPEAT', 'REPEAT');
+    this.heliMat3.setAmbient(0.4, 0.4, 0.4, 1);
+    this.heliMat3.setDiffuse(0.8, 0.8, 0.8, 1);
+    this.heliMat3.setSpecular(0.3, 0.3, 0.3, 1);
+    this.heliMat3.setShininess(30);
 
     // --- Cockpit Glass Material ---
     this.glassMat = new CGFappearance(this.scene);
@@ -105,7 +115,7 @@ export class MyHeli extends CGFobject {
     s.pushMatrix();
       s.translate(0, 20.2, 0);
       s.scale(1.4, 1, 4);
-      this.heliMat.apply();
+      this.heliMat3.apply();
       this.body.display();
     s.popMatrix();
 

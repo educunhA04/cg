@@ -32,11 +32,131 @@ export class MyHeli extends CGFobject {
     this.rope = new MyCylinder(scene, 6, 2);
     this.bucket = new MyCylinder(scene, 10, 4);
 
+    // Animation parameters
+    this.altitude = 0; // Current altitude
+    this.cruiseAltitude = 10; // Fixed cruising altitude
+    this.targetAltitude = 0; // Target altitude for landing/takeoff
+    this.position = [0, 0, 0]; // [x, y, z] position
+    this.angle = 0; // Rotation angle around vertical axis (y-axis)
+    this.speed = 0; // Forward/backward speed
+    this.maxSpeed = 0.2; // Maximum speed
+    this.acceleration = 0.005; // Acceleration rate
+    this.rotationSpeed = 0.02; // Rotation speed
+    this.tiltAngle = 0; // Current tilt angle (forward/backward)
+    this.maxTilt = Math.PI/12; // Maximum tilt angle (15 degrees)
+    this.bucketDeployed = false; // Is bucket currently deployed
+    this.bucketHeight = 0; // Current bucket height (for animation)
+    this.rotorRotation = 0; // Main rotor rotation angle
+    this.tailRotorRotation = 0; // Tail rotor rotation angle
+    this.rotorSpeed = 0.2; // Base rotor rotation speed
+    this.isLanding = false; // Is helicopter in landing sequence
+    this.isTakingOff = false; // Is helicopter in takeoff sequence
+    this.isOnGround = true; // Is helicopter on the ground
+
+
     // Initialize textures  
     this.initTextures();
     // Initialize materials
     this.initMaterials();
   }
+    // Update method to handle animation and physics
+  update(elapsedTime) {
+    // Convert elapsedTime from milliseconds to seconds
+    const deltaTime = elapsedTime / 1000;
+    console.log(`Update called - deltaTime: ${deltaTime}, altitude: ${this.altitude}, isTakingOff: ${this.isTakingOff}, isLanding: ${this.isLanding}`);
+        
+    // In the update method, replace the altitude change section with:
+    if (this.isTakingOff || this.isLanding) {
+      const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
+      this.altitude += altitudeChange;
+      
+      // Check if reached target altitude
+      if (Math.abs(this.altitude - this.targetAltitude) < 0.1) {
+        this.altitude = this.targetAltitude;
+        this.isTakingOff = false;
+        this.isLanding = false;
+        this.isOnGround = this.altitude === 0;
+      }
+    }
+
+    // Update rotor animations (remove the *60 multiplier):
+    this.rotorRotation += this.rotorSpeed * 10 * deltaTime;
+    this.tailRotorRotation += this.rotorSpeed * 20 * deltaTime;
+
+    // Update bucket animation for smoother transition:
+    const bucketSpeed = 0.5 * deltaTime;
+    if (this.bucketDeployed) {
+      this.bucketHeight = Math.min(this.bucketHeight + bucketSpeed, 1);
+    } else {
+      this.bucketHeight = Math.max(this.bucketHeight - bucketSpeed, 0);
+    }
+    
+    // Handle tilt based on movement
+    if (this.speed > 0) {
+      // Forward tilt when moving forward
+      this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
+    } else if (this.speed < 0) {
+      // Backward tilt when moving backward
+      this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
+    } else {
+      // Return to level when not moving
+      this.tiltAngle *= 0.95;
+    }
+    
+    // Update position based on speed and angle
+    if (!this.isOnGround) {
+      const moveX = Math.sin(this.angle) * this.speed * deltaTime;
+      const moveZ = Math.cos(this.angle) * this.speed * deltaTime;
+      this.position[0] += moveX;
+      this.position[2] += moveZ;
+    }
+    
+    // Apply friction to slow down over time
+    this.speed *= 0.98;
+  }
+
+  // Control methods
+  moveForward() {
+    if (!this.isOnGround) {
+      this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
+    }
+  }
+
+  moveBackward() {
+    if (!this.isOnGround) {
+      this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed/2);
+    }
+  }
+
+  turnLeft() {
+    if (!this.isOnGround) {
+      this.angle += this.rotationSpeed;
+    }
+  }
+
+  turnRight() {
+    if (!this.isOnGround) {
+      this.angle -= this.rotationSpeed;
+    }
+  }
+
+  takeOff() {
+    if (this.isOnGround) {
+      this.isTakingOff = true;
+      this.isOnGround = false;
+      this.targetAltitude = this.cruiseAltitude;
+    }
+  }
+
+  land() {
+    if (!this.isOnGround && !this.isLanding) {
+      this.isLanding = true;
+      this.targetAltitude = 0;
+      // Slow down when landing
+      this.speed *= 0.5;
+    }
+  }
+
 
   initTextures() {
     // Load high-resolution textures
@@ -110,7 +230,21 @@ export class MyHeli extends CGFobject {
 
   display() {
     const s = this.scene;
+        // Apply helicopter transformations
+        s.pushMatrix();
+          // Position the helicopter in the world
+          s.translate(this.position[0], this.altitude, this.position[2]);
+          
+          // Rotate to face current direction
+          s.rotate(this.angle, 0, 1, 0);
+          
+          // Apply tilt based on movement
+          s.rotate(this.tiltAngle, 1, 0, 0);
+          
+          // Scale (keep existing scale)
+          s.scale(1.5, 1.5, 1.5);
 
+          
     // Main body
     s.pushMatrix();
       s.translate(0, 20.2, 0);
@@ -247,21 +381,25 @@ export class MyHeli extends CGFobject {
     s.popMatrix();
 
     
-    // Water bucket 
-    s.pushMatrix();
-      s.translate(0, 18, 0);
-      s.rotate(Math.PI/2, 1, 0, 0);
-      this.heliMat.apply();
-      this.bucket.display();
-    s.popMatrix();
+      if (this.bucketHeight > 0) {
+        s.pushMatrix();
+          s.translate(0, 18 - (1 - this.bucketHeight) * 5, 0);
+          s.rotate(Math.PI/2, 1, 0, 0);
+          this.heliMat.apply();
+          this.bucket.display();
+        s.popMatrix();
 
-    // Rope 
-    s.pushMatrix();
-        s.translate(0, 18.5, 0);
-        s.scale(0.05, 1, 0.05);
-        this.metalMat.apply();
-        this.rope.display();
-    s.popMatrix();
+        // Rope - only show if bucket is deployed
+        s.pushMatrix();
+          s.translate(0, 18.5 - (1 - this.bucketHeight) * 2.5, 0);
+          s.scale(0.05, this.bucketHeight * 2, 0.05);
+          this.metalMat.apply();
+          this.rope.display();
+        s.popMatrix();
+      }
+    
+      s.popMatrix();
+
     
   }
 }

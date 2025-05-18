@@ -61,30 +61,34 @@ export class MyHeli extends CGFobject {
     // Initialize materials
     this.initMaterials();
   }
-    // Update method to handle animation and physics
+
+  // Handle Heli Movements 
+  // Update method to handle animation and physics
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000; // Convert ms to seconds
-        // Set target rotor speed based on helicopter state
+
+    // Set target rotor speed based on helicopter state
     if (this.isTakingOff || !this.isOnGround) {
       this.targetRotorSpeed = 1; // Full speed when airborne
     } else if (this.isLanding) {
       this.targetRotorSpeed = 0.3; // Reduced speed when landing
     } else if (this.isOnGround) {
       this.targetRotorSpeed = 0; // Stopped when on ground
+    } else {
+      this.targetRotorSpeed = 1;
     }
 
     // Smoothly interpolate rotor speed toward target
     this.rotorSpeed += (this.targetRotorSpeed - this.rotorSpeed) * 
                       this.rotorAcceleration * deltaTime * 60;
     
-    // Update rotor angles (main rotor spins around Y, tail rotor around X)
+    // Update rotor angles
     this.mainRotorAngle += this.rotorSpeed * this.maxRotorSpeed * deltaTime * 60;
-    this.tailRotorAngle += this.rotorSpeed * this.maxRotorSpeed * 2 * deltaTime * 60; // Tail spins faster
+    this.tailRotorAngle += this.rotorSpeed * this.maxRotorSpeed * 2 * deltaTime * 60;
     
     // Keep angles in 0-2PI range
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
-
 
     // Altitude control (takeoff/landing)
     if (this.isTakingOff || this.isLanding) {
@@ -92,9 +96,7 @@ export class MyHeli extends CGFobject {
       const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
       this.altitude += altitudeChange;
       
-      // Automatic bucket control:
-      // - Deploys at 30% cruise altitude during takeoff
-      // - Retracts at 50% cruise altitude during landing
+      // Automatic bucket control
       if (this.isTakingOff && this.altitude > this.cruiseAltitude * 0.3) {
         this.bucketDeployed = true;
       }
@@ -121,14 +123,28 @@ export class MyHeli extends CGFobject {
     
     // Dynamic tilt (forward/backward leaning)
     if (this.speed > 0) {
-      // Tilt forward when moving forward (até atingir maxTilt)
-      this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
+        // Tilt forward when moving forward
+        this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
     } else if (this.speed < 0) {
-      // Tilt backward when moving backward
-      this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
+        // Tilt backward when moving backward
+        this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
     } else {
-      // Gradually return to level when stopped
-      this.tiltAngle *= 0.95;
+        // Gradually return to level when not accelerating
+        const tiltResetSpeed = 5.0 * deltaTime; // Aumentamos a velocidade de reset (era 2.5)
+        
+        if (this.isLanding) {
+            // During landing, reduce tilt aggressively (faster correction)
+            const tiltReduction = this.tiltAngle * tiltResetSpeed * (1.5 - (this.altitude / this.cruiseAltitude));
+            this.tiltAngle -= tiltReduction;
+            
+            // Se estiver muito perto do chão, força o tilt para zero rapidamente
+            if (this.altitude < this.cruiseAltitude * 0.2) {
+                this.tiltAngle *= 0.7; // Redução mais agressiva
+            }
+        } else {
+            // Normal tilt reduction when not landing
+            this.tiltAngle *= 0.95;
+        }
     }
     
     // Continue accelerating while W is pressed, even at max tilt
@@ -154,7 +170,8 @@ export class MyHeli extends CGFobject {
       this.speed *= 0.98;
     }
   }
-  // Controles do usuário
+
+
   /** Accelerates forward (with forward tilt) */
   moveForward() {
     if (!this.isOnGround) {
@@ -209,7 +226,7 @@ export class MyHeli extends CGFobject {
       this.targetAltitude = 0;
       this.speed *= 0.5;
       this.bucketDeployed = false;
-      this.targetRotorSpeed = 0; // Stop rotors
+      this.targetRotorSpeed = 0.3; // Slow down rotors
     }
   }
 

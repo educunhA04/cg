@@ -33,23 +33,28 @@ export class MyHeli extends CGFobject {
     this.bucket = new MyCylinder(scene, 10, 4);
 
     // Animation parameters
-    this.altitude = 0;           // Current altitude (y-axis)
-    this.cruiseAltitude = 10;    // Default flying height
-    this.targetAltitude = 0;     // Target altitude for landing/takeoff
-    this.position = [0, 0, 0];   // [x, y, z] world position
-    this.angle = 0;              // Rotation angle (y-axis, in radians)
-    this.speed = 0;              // Current forward/backward speed
-    this.maxSpeed = 0.2;         // Max speed limit
-    this.acceleration = 0.005;   // Acceleration/deceleration rate
-    this.rotationSpeed = 0.02;   // Turning speed (radians per frame)
-    this.tiltAngle = 0;          // Current tilt (pitch) angle
-    this.maxTilt = Math.PI/12;   // Max tilt (15 degrees)
-    this.bucketDeployed = false; // Water bucket state (deployed/retracted)
-    this.bucketHeight = 0;       // Bucket animation progress (0-1)
-    this.isLanding = false;      // True during landing sequence
-    this.isTakingOff = false;    // True during takeoff sequence
-    this.isOnGround = true;      // True when landed
-
+    this.altitude = 0;              // Current altitude (y-axis)
+    this.cruiseAltitude = 10;       // Default flying height
+    this.targetAltitude = 0;        // Target altitude for landing/takeoff
+    this.position = [0, 0, 0];      // [x, y, z] world position
+    this.angle = 0;                 // Rotation angle (y-axis, in radians)
+    this.speed = 0;                 // Current forward/backward speed
+    this.maxSpeed = 0.2;            // Max speed limit
+    this.acceleration = 0.005;      // Acceleration/deceleration rate
+    this.rotationSpeed = 0.02;      // Turning speed (radians per frame)
+    this.tiltAngle = 0;             // Current tilt (pitch) angle
+    this.maxTilt = Math.PI/12;      // Max tilt (15 degrees)
+    this.bucketDeployed = false;    // Water bucket state (deployed/retracted)
+    this.bucketHeight = 0;          // Bucket animation progress (0-1)
+    this.isLanding = false;         // True during landing sequence
+    this.isTakingOff = false;       // True during takeoff sequence
+    this.isOnGround = true;         // True when landed
+    this.rotorSpeed = 0;            // Current rotor speed (normalized 0-1)
+    this.targetRotorSpeed = 0;      // Target speed for smooth transitions
+    this.maxRotorSpeed = 10;        // Maximum rotation speed (radians per frame)
+    this.rotorAcceleration = 0.02;  // How fast rotors speed up/slow down
+    this.mainRotorAngle = 0;        // Current rotation angle of main rotor
+    this.tailRotorAngle = 0;        // Current rotation angle of tail rotor
 
     // Initialize textures  
     this.initTextures();
@@ -59,7 +64,28 @@ export class MyHeli extends CGFobject {
     // Update method to handle animation and physics
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000; // Convert ms to seconds
+        // Set target rotor speed based on helicopter state
+    if (this.isTakingOff || !this.isOnGround) {
+      this.targetRotorSpeed = 1; // Full speed when airborne
+    } else if (this.isLanding) {
+      this.targetRotorSpeed = 0.3; // Reduced speed when landing
+    } else if (this.isOnGround) {
+      this.targetRotorSpeed = 0; // Stopped when on ground
+    }
+
+    // Smoothly interpolate rotor speed toward target
+    this.rotorSpeed += (this.targetRotorSpeed - this.rotorSpeed) * 
+                      this.rotorAcceleration * deltaTime * 60;
     
+    // Update rotor angles (main rotor spins around Y, tail rotor around X)
+    this.mainRotorAngle += this.rotorSpeed * this.maxRotorSpeed * deltaTime * 60;
+    this.tailRotorAngle += this.rotorSpeed * this.maxRotorSpeed * 2 * deltaTime * 60; // Tail spins faster
+    
+    // Keep angles in 0-2PI range
+    this.mainRotorAngle %= Math.PI * 2;
+    this.tailRotorAngle %= Math.PI * 2;
+
+
     // Altitude control (takeoff/landing)
     if (this.isTakingOff || this.isLanding) {
       // Smooth altitude transition
@@ -167,8 +193,10 @@ export class MyHeli extends CGFobject {
       this.isOnGround = false;
       this.targetAltitude = this.cruiseAltitude;
       this.bucketDeployed = true;
+      this.targetRotorSpeed = 1; // Start rotors spinning
     }
   }
+
 
   /** Initiates landing sequence:
    * - Descends to ground (y=0)
@@ -181,6 +209,7 @@ export class MyHeli extends CGFobject {
       this.targetAltitude = 0;
       this.speed *= 0.5;
       this.bucketDeployed = false;
+      this.targetRotorSpeed = 0; // Stop rotors
     }
   }
 
@@ -305,11 +334,11 @@ export class MyHeli extends CGFobject {
       this.mainRotor.display();
     s.popMatrix();
 
-    // Main rotor blades (4 blades)
+    // Main rotor blades (4 blades) 
     for (let i = 0; i < 4; i++) {
       s.pushMatrix();
         s.translate(0, 22.6, 0);
-        s.rotate(i * Math.PI/2, 0, 1, 0);
+        s.rotate(this.mainRotorAngle + (i * Math.PI/2), 0, 1, 0); // Added base rotation
         s.translate(3, 0, 0);
         s.scale(6, 0.05, 0.3);
         this.metalMat.apply();
@@ -326,7 +355,6 @@ export class MyHeli extends CGFobject {
       this.tailFin.display();
     s.popMatrix();
 
-
     // Tail rotor hub
     s.pushMatrix();
       s.translate(0.4, 21.4, -10.2); 
@@ -336,18 +364,18 @@ export class MyHeli extends CGFobject {
       this.tailRotorHub.display();
     s.popMatrix();
 
-    // Tail rotor blades (2 blades, mounted vertically on the side)
+    // Tail rotor blades (2 blades)
     for (let i = 0; i < 2; i++) {
       s.pushMatrix();
         s.translate(0.6, 21.4, -10.2); 
-        s.rotate(i * Math.PI, 1, 0, 0); 
+        s.rotate(this.tailRotorAngle + (i * Math.PI), 1, 0, 0); // Added base rotation
         s.translate(0, 0, 0.5); 
         s.scale(0.05, 0.3, 1.5); 
         this.metalMat.apply();
         this.tailRotorBlade.display();
       s.popMatrix();
     }
-    
+
     // left skid 
     s.pushMatrix();
       s.translate(0.8, 18.9, -0.4);

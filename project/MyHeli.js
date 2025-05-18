@@ -95,7 +95,7 @@ export class MyHeli extends CGFobject {
     
     // Dynamic tilt (forward/backward leaning)
     if (this.speed > 0) {
-      // Tilt forward when moving forward
+      // Tilt forward when moving forward (até atingir maxTilt)
       this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
     } else if (this.speed < 0) {
       // Tilt backward when moving backward
@@ -105,16 +105,28 @@ export class MyHeli extends CGFobject {
       this.tiltAngle *= 0.95;
     }
     
+    // Continue accelerating while W is pressed, even at max tilt
+    if (this.scene.activeKeys['KeyW'] && !this.isOnGround) {
+      this.speed = Math.min(this.speed + this.acceleration * deltaTime * 60, this.maxSpeed);
+    }
+    
+    // Continue decelerating while S is pressed
+    if (this.scene.activeKeys['KeyS'] && !this.isOnGround) {
+      this.speed = Math.max(this.speed - this.acceleration * deltaTime * 60, -this.maxSpeed/2);
+    }
+    
     // Update position if airborne
     if (!this.isOnGround) {
-      const moveX = Math.sin(this.angle) * this.speed * deltaTime;
-      const moveZ = Math.cos(this.angle) * this.speed * deltaTime;
+      const moveX = Math.sin(this.angle) * this.speed * deltaTime * 60;
+      const moveZ = Math.cos(this.angle) * this.speed * deltaTime * 60;
       this.position[0] += moveX;
       this.position[2] += moveZ;
     }
     
-    // Natural deceleration
-    this.speed *= 0.98;
+    // Natural deceleration (only when no keys are pressed)
+    if (!this.scene.activeKeys['KeyW'] && !this.scene.activeKeys['KeyS']) {
+      this.speed *= 0.98;
+    }
   }
   // Controles do usuário
   /** Accelerates forward (with forward tilt) */

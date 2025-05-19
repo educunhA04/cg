@@ -99,11 +99,13 @@ export class MyHeli extends CGFobject {
 
     // Update position with current altitude
     this.position[1] = this.altitude;
-
     this.position[0] += this.velocity[0] * deltaTime * 60;
     this.position[1] += this.velocity[1] * deltaTime * 60;
     this.position[2] += this.velocity[2] * deltaTime * 60;
 
+    if (this.rotorSpeed == 0.9 * this.maxRotorSpeed) {
+      
+    }
     // Altitude control (takeoff/landing)
     if (this.isTakingOff || this.isLanding) {
       // Smooth altitude transition

@@ -22,7 +22,7 @@ export class MyScene extends CGFscene {
 
   init(application) {
     super.init(application);
-    this.setUpdatePeriod(20); // milliseconds (50fps)
+    this.setUpdatePeriod(40); // milliseconds (50fps)
 
     this.initCameras();
     this.initLights();

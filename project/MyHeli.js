@@ -33,9 +33,10 @@ export class MyHeli extends CGFobject {
     this.bucket = new MyCylinder(scene, 10, 4);
 
     // Animation parameters
+    this.initPosition = [initialPosition.x, initialPosition.y, initialPosition.z];
     this.position = [initialPosition.x, initialPosition.y, initialPosition.z];
     this.altitude = initialPosition.y;
-    this.cruiseAltitude = this.position + 10;       // Default flying height
+    this.cruiseAltitude = initialPosition.y+10;       // Default flying height
     this.targetAltitude = 0;        // Target altitude for landing/takeoff
     this.velocity = [0, 0, 0];      // [vx, vy, vz] world velocity
     this.angle = 0;                 // Rotation angle (y-axis, in radians)
@@ -56,7 +57,11 @@ export class MyHeli extends CGFobject {
     this.rotorAcceleration = 0.02;  // How fast rotors speed up/slow down
     this.mainRotorAngle = 0;        // Current rotation angle of main rotor
     this.tailRotorAngle = 0;        // Current rotation angle of tail rotor
+    this.takeoffSpeed = 0.5;    // Speed of ascent during takeoff
+    this.hoverAmplitude = 0.1;  // Small vertical movement range
+    this.hoverSpeed = 0.5;      // Speed of hover oscillation
 
+    
     // Initialize textures  
     this.initTextures();
     // Initialize materials
@@ -91,6 +96,37 @@ export class MyHeli extends CGFobject {
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
 
+    // Altitude control (takeoff/landing)
+    if (this.isTakingOff || this.isLanding) {
+      // Calculate direction (1 for takeoff, -1 for landing)
+      const direction = this.isTakingOff ? 1 : -1;
+      
+      // Apply takeoff/landing speed
+      this.altitude += direction * this.takeoffSpeed * deltaTime * 60;
+      
+      // Automatic bucket control:
+      // - Deploys at 30% cruise altitude during takeoff
+      // - Retracts at 50% cruise altitude during landing
+      if (this.isTakingOff && this.altitude > this.cruiseAltitude * 0.3) {
+        this.bucketDeployed = true;
+      }
+      if (this.isLanding && this.altitude < this.cruiseAltitude * 0.5) {
+        this.bucketDeployed = false;
+      }
+      
+      // Snap to target altitude when close enough
+      if ((this.isTakingOff && this.altitude >= this.targetAltitude) || 
+          (this.isLanding && this.altitude <= this.targetAltitude)) {
+        this.altitude = this.targetAltitude;
+        this.isTakingOff = false;
+        this.isLanding = false;
+        this.isOnGround = this.altitude === 0;
+      }
+    }
+
+    // Update position with current altitude
+    this.position[1] = this.altitude;
+
     this.position[0] += this.velocity[0] * deltaTime * 60;
     this.position[1] += this.velocity[1] * deltaTime * 60;
     this.position[2] += this.velocity[2] * deltaTime * 60;
@@ -101,7 +137,9 @@ export class MyHeli extends CGFobject {
       const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
       this.altitude += altitudeChange;
       
-      // Automatic bucket control
+      // Automatic bucket control:
+      // - Deploys at 30% cruise altitude during takeoff
+      // - Retracts at 50% cruise altitude during landing
       if (this.isTakingOff && this.altitude > this.cruiseAltitude * 0.3) {
         this.bucketDeployed = true;
       }
@@ -117,6 +155,7 @@ export class MyHeli extends CGFobject {
         this.isOnGround = this.altitude === 0;
       }
     }
+
     
     // Animate bucket deployment/retraction
     const bucketSpeed = 0.5 * deltaTime;
@@ -210,7 +249,6 @@ export class MyHeli extends CGFobject {
       this.isOnGround = false;
       this.targetAltitude = this.cruiseAltitude;
       this.bucketDeployed = true;
-      this.targetRotorSpeed = 1; // Start rotors spinning
     }
   }
 
@@ -231,21 +269,29 @@ export class MyHeli extends CGFobject {
   }
 
   resetPosition() {
-    if (!this.isOnGround && !this.isLanding) {
-      this.isLanding = true;
-      this.targetAltitude = this.position.y; 
-      this.speed *= 0.5;
+      // Reset position to initial position (keeping y coordinate)
+      this.position = [...this.initPosition];
+      this.altitude = this.initPosition[1];
+      
+      // Reset movement properties
+      this.velocity = [0, 0, 0];
+      this.angle = 0;
+      this.speed = 0;
+      this.tiltAngle = 0;
+      
+      // Ensure helicopter is on ground
+      this.isOnGround = true;
+      this.isLanding = false;
+      this.isTakingOff = false;
+      
+      // Stop rotors
+      this.rotorSpeed = 0;
+      this.targetRotorSpeed = 0;
+      
+      // Retract bucket
       this.bucketDeployed = false;
-      this.targetRotorSpeed = 0.3;
-    }
-    this.position = [
-      this.initialPosition[0], 
-      this.initialPosition[1], 
-      this.initialPosition[2]
-    ];
-    this.altitude = this.initialPosition[1];
+      this.bucketHeight = 0;
   }
-
   initTextures() {
     // Load high-resolution textures
     this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');

@@ -6,7 +6,7 @@ import { MyCube } from './MyCube.js';
 import { CGFtexture } from '../lib/CGF.js';
 
 export class MyHeli extends CGFobject {
-  constructor(scene) {
+  constructor(scene,  initialPosition) {
     super(scene);
     this.scene = scene;
 
@@ -33,10 +33,11 @@ export class MyHeli extends CGFobject {
     this.bucket = new MyCylinder(scene, 10, 4);
 
     // Animation parameters
-    this.altitude = 0;              // Current altitude (y-axis)
-    this.cruiseAltitude = 10;       // Default flying height
+    this.position = [initialPosition.x, initialPosition.y, initialPosition.z];
+    this.altitude = initialPosition.y;
+    this.cruiseAltitude = this.position + 10;       // Default flying height
     this.targetAltitude = 0;        // Target altitude for landing/takeoff
-    this.position = [0, 0, 0];      // [x, y, z] world position
+    this.velocity = [0, 0, 0];      // [vx, vy, vz] world velocity
     this.angle = 0;                 // Rotation angle (y-axis, in radians)
     this.speed = 0;                 // Current forward/backward speed
     this.maxSpeed = 0.2;            // Max speed limit
@@ -90,6 +91,10 @@ export class MyHeli extends CGFobject {
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
 
+    this.position[0] += this.velocity[0] * deltaTime * 60;
+    this.position[1] += this.velocity[1] * deltaTime * 60;
+    this.position[2] += this.velocity[2] * deltaTime * 60;
+
     // Altitude control (takeoff/landing)
     if (this.isTakingOff || this.isLanding) {
       // Smooth altitude transition
@@ -133,17 +138,12 @@ export class MyHeli extends CGFobject {
         const tiltResetSpeed = 5.0 * deltaTime; // Aumentamos a velocidade de reset (era 2.5)
         
         if (this.isLanding) {
-            // During landing, reduce tilt aggressively (faster correction)
             const tiltReduction = this.tiltAngle * tiltResetSpeed * (1.5 - (this.altitude / this.cruiseAltitude));
             this.tiltAngle -= tiltReduction;
-            
-            // Se estiver muito perto do chão, força o tilt para zero rapidamente
-            if (this.altitude < this.cruiseAltitude * 0.2) {
-                this.tiltAngle *= 0.7; // Redução mais agressiva
-            }
+    
         } else {
             // Normal tilt reduction when not landing
-            this.tiltAngle *= 0.95;
+            this.tiltAngle *= 0.6;
         }
     }
     
@@ -230,6 +230,21 @@ export class MyHeli extends CGFobject {
     }
   }
 
+  resetPosition() {
+    if (!this.isOnGround && !this.isLanding) {
+      this.isLanding = true;
+      this.targetAltitude = this.position.y; 
+      this.speed *= 0.5;
+      this.bucketDeployed = false;
+      this.targetRotorSpeed = 0.3;
+    }
+    this.position = [
+      this.initialPosition[0], 
+      this.initialPosition[1], 
+      this.initialPosition[2]
+    ];
+    this.altitude = this.initialPosition[1];
+  }
 
   initTextures() {
     // Load high-resolution textures
@@ -306,11 +321,15 @@ export class MyHeli extends CGFobject {
     
     // Apply helicopter transformations
     s.pushMatrix();
-      this.scene.translate(this.position[0], this.altitude, this.position[2]);
-      this.scene.rotate(this.angle, 0, 1, 0);
-      this.scene.rotate(this.tiltAngle, 1, 0, 0);
-        
-          
+      s.translate(
+        this.position[0], 
+        this.position[1]-18.9, 
+        this.position[2]
+      );
+      s.rotate(this.angle, 0, 1, 0);
+      s.rotate(this.tiltAngle, 1, 0, 0);
+    
+
     // Main body
     s.pushMatrix();
       s.translate(0, 20.2, 0);

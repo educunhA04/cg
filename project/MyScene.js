@@ -26,7 +26,7 @@ export class MyScene extends CGFscene {
 
     this.initCameras();
     this.initLights();
-
+    this.scaleFactor = 3.0;
     // Background color
     this.gl.clearColor(0, 0, 0, 1.0);
     this.gl.clearDepth(100.0);
@@ -52,11 +52,6 @@ export class MyScene extends CGFscene {
     this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');
     this.grassAppearance.setAmbient(1.0, 1.0, 1.0, 1.0);
     this.grassAppearance.setDiffuse(1.0, 1.0, 1.0, 1.0);
-    // Earth Appearance
-    this.earthAppearance = new CGFappearance(this);
-    this.earthAppearance.setTexture(this.earthTexture);
-    this.earthAppearance.setTextureWrap('REPEAT', 'REPEAT');
-    
 
     // Initialize scene objects
     this.axis = new CGFaxis(this, 20, 1);
@@ -75,12 +70,12 @@ export class MyScene extends CGFscene {
       this.helipadTexture,   // helipad "H" texture
       [0.98, 0.5, 0.45, 1.0] // building wall color
     );
-    this.heli = new MyHeli(this); // Helicopter
 
     // Updates
     // Update building
     this.sideFloors = 2;
     this.windowsPerFloor = 2;
+    this.helipadPosition = { x: 0, y: 0, z: 0 };
 
     this.updateBuilding = () => {
       const windowWidth = 2.5;
@@ -99,7 +94,15 @@ export class MyScene extends CGFscene {
         this.helipadTexture,
         [0.98, 0.5, 0.45, 1.0]
       );
+
+      this.helipadPosition = this.building.getHelipadPosition();
+      this.helipadPosition.y *= this.scaleFactor;
+      this.heli = new MyHeli(this, this.helipadPosition);
+
     };
+
+    this.helipadPosition = this.building.getHelipadPosition();
+    this.helipadPosition.y *= this.scaleFactor;
     
     // Update Forest
     this.numTrees = 50;     
@@ -107,6 +110,8 @@ export class MyScene extends CGFscene {
         this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Create a forest with 5 rows, 4 columns, covering 40x30 area
     };
   
+    // Helicopter
+    this.heli = new MyHeli(this, this.helipadPosition);
 
 
     this.views(); // Set elements to be displayed
@@ -115,6 +120,7 @@ export class MyScene extends CGFscene {
   }
 
   init_keys() {
+
     // Initialize activeKeys object
     this.activeKeys = {};
 
@@ -134,9 +140,8 @@ export class MyScene extends CGFscene {
     this.showForest    = false;
     this.showAxis      = false;
     this.showPanorama  = true;
-    this.showEarth     = false;
     this.showGrass     = true;
-    this.showBuilding  = false;
+    this.showBuilding  = true;
     this.showHeli      = true;
   }
 
@@ -173,8 +178,11 @@ export class MyScene extends CGFscene {
       if (this.activeKeys['KeyD']) this.heli.turnRight();
       
       // Takeoff/Landing
-      if (this.activeKeys['Space'] && !this.activeKeys['Enter']) this.heli.takeOff();
-      if (this.activeKeys['Enter'] && !this.activeKeys['Space']) this.heli.land();
+      if (this.activeKeys['KeyP'] && !this.activeKeys['KeyL']) this.heli.takeOff();
+      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) this.heli.land();
+      
+      // Reset position
+      if (this.activeKeys['KeyR']) this.heli.resetPosition();
       
       // Pass deltaTime (in milliseconds) to helicopter
       this.heli.update(deltaTime);
@@ -217,16 +225,6 @@ export class MyScene extends CGFscene {
     }
     
 
-    // Earth Sphere
-    if (this.showEarth) {
-      this.pushMatrix();
-      this.scale(5, 5, 5);
-      this.earthAppearance.apply();
-      this.sphere.display();
-      this.popMatrix();
-    }
-    
-
     // Grass Plane
     if (this.showGrass) {
       this.pushMatrix();
@@ -242,7 +240,7 @@ export class MyScene extends CGFscene {
     if (this.showBuilding) {
       this.pushMatrix();
       this.translate(0, 0, 0);
-      this.scale(3, 3, 3);  
+      this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);  
       this.building.display();
       this.popMatrix();
     }
@@ -250,7 +248,7 @@ export class MyScene extends CGFscene {
     //Forest
     if (this.showForest) {
       this.pushMatrix();
-      this.scale(3, 3, 3);
+      this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
       this.translate(-10, -0.5, -20);
       this.forest.display();
       this.popMatrix();

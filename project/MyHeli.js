@@ -127,9 +127,23 @@ export class MyHeli extends CGFobject {
         this.isTakingOff = false;
         this.isLanding = false;
         this.isOnGround = this.altitude === 0;
+        
+        // Force tilt to zero when landing is complete
+        if (this.isOnGround) {
+          this.tiltAngle = 0;
+          this.speed = 0; // Stop movement
+        }
+      }
+      
+      // During landing, gradually reduce tilt as altitude decreases
+      if (this.isLanding) {
+        // Calculate progress (0 to 1) of landing
+        const landingProgress = 1 - (this.altitude / this.cruiseAltitude);
+        // Interpolate tilt angle based on landing progress
+        this.tiltAngle *= (1 - landingProgress * 0.1 * deltaTime * 60);
       }
     }
-    
+
     // Animate bucket deployment/retraction
     const bucketSpeed = 0.5 * deltaTime;
     if (this.bucketDeployed) {
@@ -138,17 +152,21 @@ export class MyHeli extends CGFobject {
       this.bucketHeight = Math.max(this.bucketHeight - bucketSpeed, 0);
     }
     
-    // Dynamic tilt (forward/backward leaning)
-    if (this.speed > 0) {
-        // Tilt forward when moving forward
-        this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
-    } else if (this.speed < 0) {
-        // Tilt backward when moving backward
-        this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
-    } else {
-      this.tiltAngle *= 0.95;
+    // Dynamic tilt (forward/backward leaning) - only when not landing
+  // Dynamic tilt (forward/backward leaning) - only when not landing and not on ground
+    if (!this.isLanding && !this.isOnGround) {
+      if (this.speed > 0) {
+          // Tilt forward when moving forward
+          this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
+      } else if (this.speed < 0) {
+          // Tilt backward when moving backward
+          this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
+      } else {
+        // Natural tilt reduction when hovering
+        this.tiltAngle *= 0.95;
+      }
     }
-    
+      
     // Continue accelerating while W is pressed, even at max tilt
     if (this.scene.activeKeys['KeyW'] && !this.isOnGround) {
       this.speed = Math.min(this.speed + this.acceleration * deltaTime * 60, this.maxSpeed);
@@ -208,10 +226,12 @@ export class MyHeli extends CGFobject {
    */
   takeOff() {
     if (this.isOnGround) {
+      this.tiltAngle = 0; // Reset tilt angle
       this.isTakingOff = true;
       this.isOnGround = false;
       this.targetAltitude = this.cruiseAltitude;
       this.bucketDeployed = true;
+      this.speed = 0;
     }
   }
 

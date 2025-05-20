@@ -229,7 +229,7 @@ export class MyScene extends CGFscene {
     if (this.showGrass) {
       this.pushMatrix();
       this.translate(0, 0, 0);
-      this.scale(400, 1, 400);
+      this.scale(600, 1, 600);
       this.rotate(-Math.PI / 2, 1, 0, 0);
       this.grassAppearance.apply();
       this.plane.display();

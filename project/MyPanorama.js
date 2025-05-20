@@ -21,10 +21,10 @@ export class MyPanorama extends CGFobject {
 
         // Centers the sphere at the camera position so it moves with it
         let pos = this.scene.camera.position;
-        this.scene.translate(pos[0], pos[1]-190, pos[2]);
+        this.scene.translate(pos[0], pos[1]-250, pos[2]);
 
         // Scales to a radius of 200 units
-        this.scene.scale(300, 300, 300);
+        this.scene.scale(400, 400, 400);
         this.material.apply();
         this.sphere.display();
 

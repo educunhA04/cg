@@ -96,21 +96,20 @@ export class MyHeli extends CGFobject {
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
 
-
     // Update position with current altitude
     this.position[1] = this.altitude;
     this.position[0] += this.velocity[0] * deltaTime * 60;
     this.position[1] += this.velocity[1] * deltaTime * 60;
     this.position[2] += this.velocity[2] * deltaTime * 60;
 
-    if (this.rotorSpeed == 0.9 * this.maxRotorSpeed) {
-      
-    }
     // Altitude control (takeoff/landing)
     if (this.isTakingOff || this.isLanding) {
-      // Smooth altitude transition
-      const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
-      this.altitude += altitudeChange;
+      // Only start ascending if rotors are at least 90% of max speed during takeoff
+      if (!this.isTakingOff || this.rotorSpeed >= 0.9) {
+        // Smooth altitude transition
+        const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
+        this.altitude += altitudeChange;
+      }
 
       // Automatic bucket control:
       // - Deploys at 30% cruise altitude during takeoff
@@ -130,7 +129,6 @@ export class MyHeli extends CGFobject {
         this.isOnGround = this.altitude === 0;
       }
     }
-
     
     // Animate bucket deployment/retraction
     const bucketSpeed = 0.5 * deltaTime;

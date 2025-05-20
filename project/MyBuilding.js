@@ -72,6 +72,15 @@ export class MyBuilding extends CGFobject {
     this.helipadMat.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
   }
 
+  getHelipadPosition() {
+    return {
+      x: 0, // Central module is always at x=0
+      y: this.centralFloors * this.floorH + 0.05, // Roof position
+      z: 0  // Centered in depth
+    };
+  }
+
+  
   display() {
     this._drawModule(
       -(this.sideWidth/2 + this.centralWidth/2),

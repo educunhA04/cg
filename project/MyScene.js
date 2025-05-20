@@ -16,17 +16,20 @@ import { MyHeli } from './MyHeli.js';
 export class MyScene extends CGFscene {
   constructor() {
     super();
+    window.myScene = this;
+    this.speedFactor = 1.0; // Valor padrão
+
   }
 
   init(application) {
     super.init(application);
+    this.setUpdatePeriod(40); // milliseconds (50fps)
 
     this.initCameras();
     this.initLights();
-
+    this.scaleFactor = 3.0;
     // Background color
     this.gl.clearColor(0, 0, 0, 1.0);
-
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
     this.gl.enable(this.gl.CULL_FACE);
@@ -43,6 +46,7 @@ export class MyScene extends CGFscene {
     this.leavesTexture = new CGFtexture(this, "images/folhas.png");
     this.trunkTexture = new CGFtexture(this, "images/tronco.png");
 
+    // Appearances
     // Grass Appearance
     this.grassAppearance = new CGFappearance(this);
     this.grassAppearance.setTexture(this.grassTexture);
@@ -55,8 +59,7 @@ export class MyScene extends CGFscene {
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
     this.panorama = new MyPanorama(this, this.panoramaTexture);
-
-    //Building
+    this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Forest
     this.building = new MyBuilding(
       this,
       12,                    // total width across all 3 modules
@@ -64,13 +67,16 @@ export class MyScene extends CGFscene {
       2,                     // WINDOWS PER FLOOR → exactly two windows each level
       this.windowTexture,    // window quad texture
       this.doorTexture,      // door texture 
-      this.signTexture,      // “BOMBEIROS” sign texture
-      this.helipadTexture,   // helipad “H” texture
+      this.signTexture,      // "BOMBEIROS" sign texture
+      this.helipadTexture,   // helipad "H" texture
       [0.98, 0.5, 0.45, 1.0] // building wall color
     );
 
+    // Updates
+    // Update building
     this.sideFloors = 2;
     this.windowsPerFloor = 2;
+    this.helipadPosition = { x: 0, y: 0, z: 0 };
 
     this.updateBuilding = () => {
       const windowWidth = 2.5;
@@ -89,42 +95,56 @@ export class MyScene extends CGFscene {
         this.helipadTexture,
         [0.98, 0.5, 0.45, 1.0]
       );
+
+      this.helipadPosition = this.building.getHelipadPosition();
+      this.helipadPosition.y *= this.scaleFactor;
+      this.heli = new MyHeli(this, this.helipadPosition);
+      this.heli.speedFactor = () => this.speedFactor;
     };
+
+    this.helipadPosition = this.building.getHelipadPosition();
+    this.helipadPosition.y *= this.scaleFactor;
     
-    // Forest
-    // Create a forest with 5 rows, 4 columns, covering 40x30 area
-    this.numTrees = 50;
-
-    this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
-
+    // Update Forest
+    this.numTrees = 50;     
     this.updateForest = () => {
-        this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
+        this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Create a forest with 5 rows, 4 columns, covering 40x30 area
     };
-
-    // Heli
-    this.heli = new MyHeli(this);
-
-
-
+  
+    // Helicopter
+    this.heli = new MyHeli(this, this.helipadPosition);
+    this.heli.speedFactor = () => this.speedFactor;
 
 
-    // Views 
+    this.views(); // Set elements to be displayed
+    this.enableTextures(true); // Enable textures
+    this.init_keys(); // keyboard listeners
+  }
+
+  init_keys() {
+
+    // Initialize activeKeys object
+    this.activeKeys = {};
+
+    // Initialize KeyListeners
+    document.addEventListener('keydown', (e) => {
+      this.activeKeys[e.code] = true;
+      console.log('Key pressed:', e.code);
+    });
+      
+    document.addEventListener('keyup', (e) => {
+      this.activeKeys[e.code] = false;
+    });
+
+  }
+
+  views() {
     this.showForest    = false;
     this.showAxis      = false;
     this.showPanorama  = true;
-    this.showEarth     = false;
     this.showGrass     = true;
-    this.showBuilding  = false;
+    this.showBuilding  = true;
     this.showHeli      = true;
-    
-    this.enableTextures(true);
-
-    // Appearance
-    // Earth Appearance
-    this.earthAppearance = new CGFappearance(this);
-    this.earthAppearance.setTexture(this.earthTexture);
-    this.earthAppearance.setTextureWrap('REPEAT', 'REPEAT');
-
   }
 
   initLights() {
@@ -139,31 +159,39 @@ export class MyScene extends CGFscene {
       0.6,
       0.1,
       1000,
-      vec3.fromValues(50, 50, 50),
+      vec3.fromValues(15, 100, 100),
       vec3.fromValues(0, 0, 0)
     );
   }
 
-  checkKeys() {
-    var text = "Keys pressed: ";
-    var keysPressed = false;
-
-    if (this.gui.isKeyPressed("KeyW")) {
-      text += " W ";
-      keysPressed = true;
-    }
-
-    if (this.gui.isKeyPressed("KeyS")) {
-      text += " S ";
-      keysPressed = true;
-    }
-
-    if (keysPressed)
-      console.log(text);
-  }
-
   update(t) {
-    this.checkKeys();
+    if (!this.lastUpdateTime) {
+      this.lastUpdateTime = t;
+      return;  // Skip first frame to avoid large deltaTime
+    }
+    const deltaTime = Math.min(t - this.lastUpdateTime, 50); // Cap at 50ms to avoid jumps
+    this.lastUpdateTime = t;
+
+    if (this.showHeli && this.heli) {
+
+      this.heli.speedFactor = this.speedFactor;
+
+      // Movement controls
+      if (this.activeKeys['KeyW']) this.heli.moveForward();
+      if (this.activeKeys['KeyS']) this.heli.moveBackward();
+      if (this.activeKeys['KeyA']) this.heli.turnLeft();
+      if (this.activeKeys['KeyD']) this.heli.turnRight();
+      
+      // Takeoff/Landing
+      if (this.activeKeys['KeyP'] && !this.activeKeys['KeyL']) this.heli.takeOff();
+      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) this.heli.land();
+      
+      // Reset position
+      if (this.activeKeys['KeyR']) this.heli.resetPosition();
+      
+      // Pass deltaTime (in milliseconds) to helicopter
+      this.heli.update(deltaTime);
+    }
   }
 
   setDefaultAppearance() {
@@ -202,21 +230,11 @@ export class MyScene extends CGFscene {
     }
     
 
-    // Earth Sphere
-    if (this.showEarth) {
-      this.pushMatrix();
-      this.scale(5, 5, 5);
-      this.earthAppearance.apply();
-      this.sphere.display();
-      this.popMatrix();
-    }
-    
-
     // Grass Plane
     if (this.showGrass) {
       this.pushMatrix();
       this.translate(0, 0, 0);
-      this.scale(400, 1, 400);
+      this.scale(600, 1, 600);
       this.rotate(-Math.PI / 2, 1, 0, 0);
       this.grassAppearance.apply();
       this.plane.display();
@@ -227,7 +245,7 @@ export class MyScene extends CGFscene {
     if (this.showBuilding) {
       this.pushMatrix();
       this.translate(0, 0, 0);
-      this.scale(3, 3, 3);  
+      this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);  
       this.building.display();
       this.popMatrix();
     }
@@ -235,18 +253,15 @@ export class MyScene extends CGFscene {
     //Forest
     if (this.showForest) {
       this.pushMatrix();
-      this.scale(3, 3, 3);
+      this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
       this.translate(-10, -0.5, -20);
       this.forest.display();
       this.popMatrix();
     }
 
-
     //Heli
     if (this.showHeli) {
       this.pushMatrix();
-      this.scale(1.5,1.5,1.5);
-      this.translate(0, -6.7, 0);
       this.heli.display();
       this.popMatrix();
     }

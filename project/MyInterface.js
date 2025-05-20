@@ -36,7 +36,7 @@ export class MyInterface extends CGFinterface {
 
         // Heli
         this.gui.add(this.scene, 'showHeli').name('Show Heli');
-
+        this.gui.add(this.scene, 'speedFactor', 0.1, 3.0).name('Speed Factor');
         this.initKeys();
 
         return true;
@@ -52,6 +52,7 @@ export class MyInterface extends CGFinterface {
         // create a named array to store which keys are being pressed
         this.activeKeys = {};
     }
+
     processKeyDown(event) {
         // called when a key is pressed down
         // mark it as active in the array

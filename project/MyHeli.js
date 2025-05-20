@@ -9,6 +9,7 @@ export class MyHeli extends CGFobject {
   constructor(scene,  initialPosition) {
     super(scene);
     this.scene = scene;
+    this.speedFactor = 1.0; 
 
     // Main components
     this.body = new MySphere(scene, 20, 10);
@@ -209,8 +210,12 @@ export class MyHeli extends CGFobject {
   // Accelerates/decelerates the helicopter by a specified amount
   accelerate(v) {
       if (!this.isOnGround) {
+          // Calculate current speed
           const speed = Math.sqrt(this.velocity[0]**2 + this.velocity[2]**2);
-          const newSpeed = Math.max(0, speed + v); // Prevent negative speed
+          
+          // Apply acceleration with speed factor
+          const accelerationAmount = v * this.speedFactor;
+          const newSpeed = Math.max(0, speed + accelerationAmount);
           
           if (speed > 0) {
               // Maintain direction but change magnitude
@@ -223,9 +228,10 @@ export class MyHeli extends CGFobject {
               this.velocity[2] = Math.cos(this.angle) * newSpeed;
           }
           
-          // Enforce speed limits
-          if (newSpeed > this.maxSpeed) {
-              const ratio = this.maxSpeed / newSpeed;
+          // Enforce speed limits (also affected by speed factor)
+          const effectiveMaxSpeed = this.maxSpeed * this.speedFactor;
+          if (newSpeed > effectiveMaxSpeed) {
+              const ratio = effectiveMaxSpeed / newSpeed;
               this.velocity[0] *= ratio;
               this.velocity[2] *= ratio;
           }
@@ -234,13 +240,13 @@ export class MyHeli extends CGFobject {
 
   moveForward() {
       if (!this.isOnGround) {
-          this.accelerate(this.acceleration * 0.2);
+          this.accelerate(this.acceleration * 0.2 * this.speedFactor);
       }
   }
 
   moveBackward() {
       if (!this.isOnGround) {
-          this.accelerate(-this.acceleration * 0.5);
+          this.accelerate(-this.acceleration * 0.5 * this.speedFactor);
       }
   }
 
@@ -248,14 +254,14 @@ export class MyHeli extends CGFobject {
   /** Rotates counterclockwise (y-axis) */
   turnLeft() {
       if (!this.isOnGround) {
-          this.turn(this.rotationSpeed);
+          this.turn(this.rotationSpeed * this.speedFactor);
       }
   }
 
   /** Rotates clockwise (y-axis) */
   turnRight() {
       if (!this.isOnGround) {
-          this.turn(-this.rotationSpeed);
+          this.turn(-this.rotationSpeed * this.speedFactor);
       }
   }
 

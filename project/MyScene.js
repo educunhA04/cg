@@ -17,6 +17,7 @@ export class MyScene extends CGFscene {
   constructor() {
     super();
     window.myScene = this;
+    this.speedFactor = 1.0; // Valor padrão
 
   }
 
@@ -98,7 +99,7 @@ export class MyScene extends CGFscene {
       this.helipadPosition = this.building.getHelipadPosition();
       this.helipadPosition.y *= this.scaleFactor;
       this.heli = new MyHeli(this, this.helipadPosition);
-
+      this.heli.speedFactor = () => this.speedFactor;
     };
 
     this.helipadPosition = this.building.getHelipadPosition();
@@ -112,6 +113,7 @@ export class MyScene extends CGFscene {
   
     // Helicopter
     this.heli = new MyHeli(this, this.helipadPosition);
+    this.heli.speedFactor = () => this.speedFactor;
 
 
     this.views(); // Set elements to be displayed
@@ -171,6 +173,9 @@ export class MyScene extends CGFscene {
     this.lastUpdateTime = t;
 
     if (this.showHeli && this.heli) {
+
+      this.heli.speedFactor = this.speedFactor;
+
       // Movement controls
       if (this.activeKeys['KeyW']) this.heli.moveForward();
       if (this.activeKeys['KeyS']) this.heli.moveBackward();

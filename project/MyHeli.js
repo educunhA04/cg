@@ -42,7 +42,7 @@ export class MyHeli extends CGFobject {
     this.angle = 0;                 // Rotation angle (y-axis, in radians)
     this.speed = 0;                 // Current forward/backward speed
     this.maxSpeed = 0.2;            // Max speed limit
-    this.acceleration = 0.005;      // Acceleration/deceleration rate
+    this.acceleration = 0.003;      // Acceleration/deceleration rate
     this.rotationSpeed = 0.02;      // Turning speed (radians per frame)
     this.tiltAngle = 0;             // Current tilt (pitch) angle
     this.maxTilt = Math.PI/12;      // Max tilt (15 degrees)
@@ -131,7 +131,7 @@ export class MyHeli extends CGFobject {
         // Force tilt to zero when landing is complete
         if (this.isOnGround) {
           this.tiltAngle = 0;
-          this.speed = 0; // Stop movement
+          this.velocity = [0, 0, 0]; // Stop movement
         }
       }
       
@@ -153,71 +153,110 @@ export class MyHeli extends CGFobject {
     }
     
     // Dynamic tilt (forward/backward leaning) - only when not landing
-  // Dynamic tilt (forward/backward leaning) - only when not landing and not on ground
     if (!this.isLanding && !this.isOnGround) {
-      if (this.speed > 0) {
-          // Tilt forward when moving forward
-          this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
-      } else if (this.speed < 0) {
-          // Tilt backward when moving backward
-          this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
+      const forwardSpeed = this.velocity[0] * Math.sin(this.angle) + this.velocity[2] * Math.cos(this.angle);
+
+      if (forwardSpeed > 0) {
+        this.tiltAngle = Math.min(this.tiltAngle + 0.01 * deltaTime * 60, this.maxTilt);
+      } else if (forwardSpeed < 0) {
+        this.tiltAngle = Math.max(this.tiltAngle - 0.01 * deltaTime * 60, -this.maxTilt);
       } else {
-        // Natural tilt reduction when hovering
         this.tiltAngle *= 0.95;
       }
     }
-      
+
     // Continue accelerating while W is pressed, even at max tilt
     if (this.scene.activeKeys['KeyW'] && !this.isOnGround) {
-      this.speed = Math.min(this.speed + this.acceleration * deltaTime * 60, this.maxSpeed);
+      const accel = this.acceleration * deltaTime * 60;
+      this.velocity[0] += Math.sin(this.angle) * accel;
+      this.velocity[2] += Math.cos(this.angle) * accel;
     }
-    
+
     // Continue decelerating while S is pressed
     if (this.scene.activeKeys['KeyS'] && !this.isOnGround) {
-      this.speed = Math.max(this.speed - this.acceleration * deltaTime * 60, -this.maxSpeed/2);
+      const decel = this.acceleration * deltaTime * 60;
+      this.velocity[0] -= Math.sin(this.angle) * decel * 0.5;
+      this.velocity[2] -= Math.cos(this.angle) * decel * 0.5;
     }
     
     // Update position if airborne
     if (!this.isOnGround) {
-      const moveX = Math.sin(this.angle) * this.speed * deltaTime * 60;
-      const moveZ = Math.cos(this.angle) * this.speed * deltaTime * 60;
-      this.position[0] += moveX;
-      this.position[2] += moveZ;
+      this.position[0] += this.velocity[0] * deltaTime * 60;
+      this.position[2] += this.velocity[2] * deltaTime * 60;
     }
     
     // Natural deceleration (only when no keys are pressed)
     if (!this.scene.activeKeys['KeyW'] && !this.scene.activeKeys['KeyS']) {
-      this.speed *= 0.98;
+      this.velocity[0] *= 0.98;
+      this.velocity[2] *= 0.98;
     }
   }
 
+  // Turns the helicopter by a specified angle (in radians)
 
-  /** Accelerates forward (with forward tilt) */
+  turn(v) {
+      if (!this.isOnGround) {
+          this.angle += v;
+          // Update velocity direction while maintaining magnitude
+          const speed = Math.sqrt(this.velocity[0]**2 + this.velocity[2]**2);
+          if (speed > 0) {
+              this.velocity[0] = Math.sin(this.angle) * speed;
+              this.velocity[2] = Math.cos(this.angle) * speed;
+          }
+      }
+  }
+
+  // Accelerates/decelerates the helicopter by a specified amount
+  accelerate(v) {
+      if (!this.isOnGround) {
+          const speed = Math.sqrt(this.velocity[0]**2 + this.velocity[2]**2);
+          const newSpeed = Math.max(0, speed + v); // Prevent negative speed
+          
+          if (speed > 0) {
+              // Maintain direction but change magnitude
+              const ratio = newSpeed / speed;
+              this.velocity[0] *= ratio;
+              this.velocity[2] *= ratio;
+          } else {
+              // If currently stopped, start moving in current facing direction
+              this.velocity[0] = Math.sin(this.angle) * newSpeed;
+              this.velocity[2] = Math.cos(this.angle) * newSpeed;
+          }
+          
+          // Enforce speed limits
+          if (newSpeed > this.maxSpeed) {
+              const ratio = this.maxSpeed / newSpeed;
+              this.velocity[0] *= ratio;
+              this.velocity[2] *= ratio;
+          }
+      }
+  }
+
   moveForward() {
-    if (!this.isOnGround) {
-      this.speed = Math.min(this.speed + this.acceleration, this.maxSpeed);
-    }
+      if (!this.isOnGround) {
+          this.accelerate(this.acceleration * 0.2);
+      }
   }
 
-  /** Accelerates backward (with backward tilt) */
   moveBackward() {
-    if (!this.isOnGround) {
-      this.speed = Math.max(this.speed - this.acceleration, -this.maxSpeed/2);
-    }
+      if (!this.isOnGround) {
+          this.accelerate(-this.acceleration * 0.5);
+      }
   }
+
 
   /** Rotates counterclockwise (y-axis) */
   turnLeft() {
-    if (!this.isOnGround) {
-      this.angle += this.rotationSpeed;
-    }
+      if (!this.isOnGround) {
+          this.turn(this.rotationSpeed);
+      }
   }
 
   /** Rotates clockwise (y-axis) */
   turnRight() {
-    if (!this.isOnGround) {
-      this.angle -= this.rotationSpeed;
-    }
+      if (!this.isOnGround) {
+          this.turn(-this.rotationSpeed);
+      }
   }
 
   /** Initiates takeoff sequence:

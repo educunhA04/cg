@@ -9,39 +9,52 @@ export class MyFire extends CGFobject {
         this.intensity = intensity;
         this.time = 0;
         
-        // Create flame components with different sizes - mais chamas, mais realista
+        // REALISTIC GRADIENT SYSTEM:
+        // - Each flame has color based on its individual height
+        // - Red at base -> Orange in middle -> Yellow at top
+        // - Temporal variations for dynamic effect
+        // - 10 different materials for smooth transition
+        // 
+        // LOWER FIRE DIMENSIONS:
+        // - Maximum flame height: 1.8 units (adjusted from 1.5)
+        // - Maximum ember height: 3.0 units (adjusted from 2.5)
+        // - Minimum flame height: 0.8 units (increased from 0.5)
+        // - More compact and realistic fire spread
+        
+        // Create flame components with different sizes - more flames, more realistic
         this.flames = [];
-        this.numFlames = 15; // Mais chamas para efeito mais denso
+        this.numFlames = 15; // More flames for denser effect
         
         // Create multiple flame layers with realistic tapering
         for (let i = 0; i < this.numFlames; i++) {
-            // Calcular altura e raio para criar formato cônico natural - MAIS BAIXO E MAIS LARGO
+            // Calculate height and radius to create natural conic shape - ADJUSTED HEIGHT
+            // Height range: 0.8 to 1.8 units (increased minimum from 0.5)
             const heightLayer = i / this.numFlames; // 0 to 1
-            const baseRadius = 1.8 - (heightLayer * 1.2); // 1.8 no fundo, 0.6 no topo (mais largo)
-            const height = 0.8 + heightLayer * 1.5; // 0.8 no fundo, 2.3 no topo (mais baixo)
+            const baseRadius = 1.8 - (heightLayer * 1.2); // 1.8 at bottom, 0.6 at top (wider)
+            const height = 0.8 + heightLayer * 1.0; // 0.8 at bottom, 1.8 at top (slightly higher)
             
             this.flames.push({
                 cone: new MyCone(scene, 8, 1),
                 pyramid: new MyPyramid(scene, 6, 1),
-                baseHeight: heightLayer * 0.6, // Altura da base da chama (mais baixo)
+                baseHeight: heightLayer * 0.5, // Base height of flame (slightly higher)
                 maxHeight: height,
                 baseRadius: baseRadius,
                 angle: (Math.PI * 2 * i) / this.numFlames + Math.random() * 0.5,
                 phase: Math.random() * Math.PI * 2,
-                flickerSpeed: 0.6 + Math.random() * 0.6,
-                layer: Math.floor(heightLayer * 3) // 0, 1, ou 2 para cores diferentes
+                flickerSpeed: 0.6 + Math.random() * 0.6
             });
         }
         
-        // Create embers/sparks - ajustar para nova área
+        // Create embers/sparks - adjusted for new fire height
+        // Ember height: 0.5 to 3.0 units (adjusted to match new flame height)
         this.embers = [];
-        this.numEmbers = 20;
+        this.numEmbers = 15; // Slightly fewer embers for lower fires
         for (let i = 0; i < this.numEmbers; i++) {
             this.embers.push({
                 cylinder: new MyCylinder(scene, 4, 1),
-                x: (Math.random() - 0.5) * 3.5, // Área mais ampla
-                y: Math.random() * 3 + 0.5, // Altura reduzida
-                z: (Math.random() - 0.5) * 3.5, // Área mais ampla
+                x: (Math.random() - 0.5) * 3.5, // Wider area
+                y: Math.random() * 2.5 + 0.5, // Adjusted height (2.5 instead of 2)
+                z: (Math.random() - 0.5) * 3.5, // Wider area
                 scale: 0.01 + Math.random() * 0.02,
                 phase: Math.random() * Math.PI * 2,
                 speed: 0.3 + Math.random() * 0.4
@@ -52,33 +65,41 @@ export class MyFire extends CGFobject {
     }
     
     initMaterials() {
-        // Base fire material (deep red) - muito mais intenso
-        this.fireBaseMat = new CGFappearance(this.scene);
-        this.fireBaseMat.setAmbient(1.0, 0.2, 0.05, 1);
-        this.fireBaseMat.setDiffuse(1.0, 0.3, 0.1, 1);
-        this.fireBaseMat.setSpecular(0.5, 0.1, 0.0, 1);
-        this.fireBaseMat.setEmission(1.0, 0.4, 0.1, 1);
+        // Create multiple materials for smooth gradient from red to yellow
+        this.fireMaterials = [];
         
-        // Mid fire material (orange) - muito vibrante
-        this.fireMidMat = new CGFappearance(this.scene);
-        this.fireMidMat.setAmbient(1.0, 0.6, 0.2, 1);
-        this.fireMidMat.setDiffuse(1.0, 0.7, 0.3, 1);
-        this.fireMidMat.setSpecular(0.6, 0.2, 0.0, 1);
-        this.fireMidMat.setEmission(1.0, 0.7, 0.25, 1);
-        
-        // Top fire material (yellow) - muito brilhante
-        this.fireTopMat = new CGFappearance(this.scene);
-        this.fireTopMat.setAmbient(1.0, 0.95, 0.4, 1);
-        this.fireTopMat.setDiffuse(1.0, 1.0, 0.6, 1);
-        this.fireTopMat.setSpecular(0.8, 0.5, 0.2, 1);
-        this.fireTopMat.setEmission(1.0, 0.95, 0.5, 1);
-        
-        // Ember material (bright orange-red)
-        this.emberMat = new CGFappearance(this.scene);
-        this.emberMat.setAmbient(1.0, 0.4, 0.1, 1);
-        this.emberMat.setDiffuse(1.0, 0.5, 0.2, 1);
-        this.emberMat.setSpecular(0.3, 0.1, 0.0, 1);
-        this.emberMat.setEmission(1.0, 0.6, 0.3, 1);
+        // Create 10 different materials for gradual color transition
+        for (let i = 0; i < 10; i++) {
+            const factor = i / 9; // 0 to 1 (0=red, 1=yellow)
+            
+            // Realistic interpolation: Red (base) -> Orange (middle) -> Yellow (top)
+            let r, g, b, emission_g, emission_b;
+            if (factor <= 0.5) {
+                // Transition from Red to Orange (first half)
+                const t = factor * 2; // 0 to 1
+                r = 1.0;
+                g = 0.1 + (0.6 * t); // 0.1 -> 0.7
+                b = 0.05 + (0.15 * t); // 0.05 -> 0.2
+                emission_g = 0.2 + (0.5 * t); // Stronger emission gradually
+                emission_b = 0.05 + (0.15 * t);
+            } else {
+                // Transition from Orange to Yellow (second half)
+                const t = (factor - 0.5) * 2; // 0 to 1
+                r = 1.0;
+                g = 0.7 + (0.25 * t); // 0.7 -> 0.95
+                b = 0.2 + (0.3 * t); // 0.2 -> 0.5
+                emission_g = 0.7 + (0.25 * t); // Very strong emission in yellow
+                emission_b = 0.2 + (0.3 * t);
+            }
+            
+            const material = new CGFappearance(this.scene);
+            material.setAmbient(r, g, b, 1);
+            material.setDiffuse(r, g * 1.1, b * 1.2, 1);
+            material.setSpecular(r * 0.6, g * 0.4, b * 0.2, 1);
+            material.setEmission(r, emission_g, emission_b, 1); // Strong emission for glow
+            
+            this.fireMaterials.push(material);
+        }
     }
     
     update(deltaTime) {
@@ -87,10 +108,10 @@ export class MyFire extends CGFobject {
         // Update ember positions
         for (let ember of this.embers) {
             ember.y += ember.speed * deltaTime * 0.01;
-            if (ember.y > 4) { // Altura máxima reduzida de 6 para 4
+            if (ember.y > 3.0) { // Maximum height adjusted to match new fire height
                 ember.y = 0.5;
-                ember.x = (Math.random() - 0.5) * 3.5; // Área mais ampla
-                ember.z = (Math.random() - 0.5) * 3.5; // Área mais ampla
+                ember.x = (Math.random() - 0.5) * 3.5; // Wider area
+                ember.z = (Math.random() - 0.5) * 3.5; // Wider area
             }
         }
     }
@@ -116,49 +137,25 @@ export class MyFire extends CGFobject {
         s.gl.disable(s.gl.BLEND);
     }
     
-    drawLogs() {
-        const s = this.scene;
-        
-        for (let i = 0; i < this.baseLogs.length; i++) {
-            const log = this.baseLogs[i];
-            
-            s.pushMatrix();
-            s.rotate(log.angle, 0, 1, 0);
-            s.translate(0.8, 0.05, 0);
-            s.rotate(Math.PI/2, 0, 0, 1);
-            s.scale(0.08, log.length, 0.08);
-            
-            // Alternate between wood and charcoal materials
-            if (i % 2 === 0) {
-                this.charcoalMat.apply();
-            } else {
-                this.woodMat.apply();
-            }
-            
-            log.cylinder.display();
-            s.popMatrix();
-        }
-    }
-    
     drawFlames() {
         const s = this.scene;
         
         for (let i = 0; i < this.flames.length; i++) {
             const flame = this.flames[i];
             
-            // Calculate flickering animation - mais dramático
+            // Calculate flickering animation
             const flicker = Math.sin(this.time * flame.flickerSpeed + flame.phase) * 0.4 + 0.6;
             const heightVariation = Math.sin(this.time * flame.flickerSpeed * 1.8 + flame.phase) * 0.3 + 0.7;
             const currentHeight = flame.maxHeight * flicker * heightVariation * this.intensity;
             const currentRadius = flame.baseRadius * flicker * 0.9;
             
-            // Position variation - maior movimento e distribuição mais ampla
-            const heightFactor = flame.baseHeight + 0.1; // 0.1 to 0.7 (reduzido)
+            // Position variation - greater movement and wider distribution
+            const heightFactor = flame.baseHeight + 0.1; // 0.1 to 0.7 (reduced)
             const xOffset = Math.sin(this.time * 1.0 + flame.phase) * 0.25 * heightFactor;
             const zOffset = Math.cos(this.time * 0.8 + flame.phase + 1) * 0.25 * heightFactor;
             
-            // Distribuição mais ampla - raio base maior para espalhamento
-            const distributionRadius = 1.2 - (heightFactor * 0.4); // 1.2 na base, 0.8 no topo
+            // Wider distribution - larger base radius for spreading
+            const distributionRadius = 1.2 - (heightFactor * 0.4); // 1.2 at base, 0.8 at top
             const x = Math.cos(flame.angle) * distributionRadius + xOffset;
             const z = Math.sin(flame.angle) * distributionRadius + zOffset;
             
@@ -168,62 +165,55 @@ export class MyFire extends CGFobject {
             // Rotate flames for more variation
             s.rotate(Math.sin(this.time * 0.4 + flame.phase) * 0.15, 0, 1, 0);
             
-            // Choose material based on flame layer
-            if (flame.layer === 0) {
-                this.fireBaseMat.apply(); // Bottom flames - deep red
-            } else if (flame.layer === 1) {
-                this.fireMidMat.apply();  // Middle flames - bright orange
-            } else {
-                this.fireTopMat.apply();  // Top flames - bright yellow
-            }
+            // DYNAMIC GRADIENT BASED ON HEIGHT AND TIME
+            // Calculate relative height of this specific flame (0 = base, 1 = maximum top)
+            const maxPossibleHeight = 1.8 * this.intensity; // New maximum possible height (adjusted)
+            const baseRelativeHeight = (flame.baseHeight + currentHeight * 0.5) / maxPossibleHeight;
             
-            // Scale with taper effect - mais pronunciado para fogo mais baixo e largo
-            const taperFactor = 1.4 - (heightFactor * 0.8); // 1.4 na base, 0.6 no topo (mais contraste)
-            const heightScale = currentHeight * (0.7 + heightFactor * 0.3); // Fator de altura reduzido
+            // Temporal variation for more dynamic colors - flames oscillate between tones
+            const temporalColorShift = Math.sin(this.time * 2.0 + flame.phase) * 0.15;
+            const intensityBoost = Math.sin(this.time * 3.0 + flame.phase * 2) * 0.1 + 0.9;
+            
+            // Adjusted height with temporal effects
+            let adjustedHeight = baseRelativeHeight + temporalColorShift;
+            adjustedHeight = Math.max(0, Math.min(1, adjustedHeight)) * intensityBoost;
+            
+            // Choose gradient material (0-9) based on dynamic height
+            const materialIndex = Math.floor(adjustedHeight * 9);
+            const clampedIndex = Math.max(0, Math.min(8, materialIndex));
+            
+            this.fireMaterials[clampedIndex].apply();
+            
+            // Scale with taper effect - more pronounced for lower and wider fire
+            const taperFactor = 1.4 - (heightFactor * 0.8); // 1.4 at base, 0.6 at top (more contrast)
+            const heightScale = currentHeight * (0.7 + heightFactor * 0.3); // Reduced height factor
             
             s.scale(currentRadius * taperFactor, heightScale, currentRadius * taperFactor);
             
             // Different shapes for better visual variety
             const shapeVariation = Math.sin(this.time * 0.5 + flame.phase) * 0.1 + 1.0;
             if (i % 5 === 0) {
-                // Chamas pontiagudas mas mais baixas
+                // Pointed but lower flames
                 s.scale(0.9, 1.1 * shapeVariation, 0.9);
                 flame.cone.display();
             } else if (i % 5 === 1) {
-                // Chamas muito largas na base
+                // Very wide at base flames
                 s.scale(1.4, 0.7 * shapeVariation, 1.4);
                 flame.pyramid.display();
             } else if (i % 5 === 2) {
-                // Chamas médias e finas
+                // Medium and thin flames
                 s.scale(0.8, 1.0 * shapeVariation, 0.8);
                 flame.cone.display();
             } else if (i % 5 === 3) {
-                // Chamas largas e baixas
+                // Wide and low flames
                 s.scale(1.3, 0.8 * shapeVariation, 1.3);
                 flame.pyramid.display();
             } else {
-                // Chamas com forma equilibrada
+                // Balanced shape flames
                 s.scale(1.1, 0.9 * shapeVariation, 1.1);
                 flame.cone.display();
             }
             
-            s.popMatrix();
-        }
-    }
-    
-    drawEmbers() {
-        const s = this.scene;
-        
-        this.emberMat.apply();
-        
-        for (let ember of this.embers) {
-            const flicker = Math.sin(this.time * ember.speed * 3 + ember.phase) * 0.4 + 0.6;
-            const currentScale = ember.scale * flicker;
-            
-            s.pushMatrix();
-            s.translate(ember.x, ember.y, ember.z);
-            s.scale(currentScale, currentScale * 2, currentScale);
-            ember.cylinder.display();
             s.popMatrix();
         }
     }

@@ -39,6 +39,18 @@ export class MyInterface extends CGFinterface {
         this.gui.add(this.scene, 'speedFactor', 0.1, 3.0).name('Speed Factor');
         this.initKeys();
 
+        // Lake
+        this.gui.add(this.scene, 'showLake').name('Show Lake');
+
+        // Fire
+        this.gui.add(this.scene, 'showFire').name('Show Fire');
+        this.gui.add(this.scene, 'fireIntensity', 0.1, 3.0).name('Fire Intensity').onChange(() => {
+            if (this.scene.fire) {
+                this.scene.fire.setIntensity(this.scene.fireIntensity);
+            }
+        });
+
+        
         return true;
     }
 

@@ -2,11 +2,11 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
-import { MyWindow } from "./MyWindow.js";
 import { MyBuilding } from "./MyBuilding.js";
-import { MyTree } from "./MyTree.js";
 import { MyForest } from "./MyForest.js";
 import { MyHeli } from './MyHeli.js';
+import { MyLake } from './MyLake.js';
+import { MyFire } from './MyFire.js';
 
 
 /**
@@ -115,11 +115,57 @@ export class MyScene extends CGFscene {
     this.heli = new MyHeli(this, this.helipadPosition);
     this.heli.speedFactor = () => this.speedFactor;
 
+    // Lake
+    this.lake = new MyLake(this);
+
+    
+    // Fire
+    this.fires = [];
+    this.numFires = 5; // Número de focos de incêndio
+    this.fireIntensity = 1.2;
+    this.generateFires();
+
 
     this.views(); // Set elements to be displayed
     this.enableTextures(true); // Enable textures
     this.init_keys(); // keyboard listeners
   }
+
+  generateFires() {
+    this.fires = [];
+    const forestArea = { width: 40, depth: 30 }; // Same as forest area
+    const minDistance = 8; // Minimum distance between fires
+    
+    for (let i = 0; i < this.numFires; i++) {
+      let position;
+      let attempts = 0;
+      
+      // Try to find a position that doesn't overlap with other fires
+      do {
+        position = {
+          x: (Math.random() - 0.5) * forestArea.width * 0.8,
+          z: (Math.random() - 0.5) * forestArea.depth * 0.8
+        };
+        attempts++;
+      } while (attempts < 50 && this.fires.some(fire => {
+        const dx = fire.position.x - position.x;
+        const dz = fire.position.z - position.z;
+        return Math.sqrt(dx * dx + dz * dz) < minDistance;
+      }));
+      
+      // Create fire with random properties
+      const intensity = 0.8 + Math.random() * 1.0; // 0.8 to 1.8
+      const scale = 0.7 + Math.random() * 0.8; // 0.7 to 1.5
+      
+      this.fires.push({
+        fire: new MyFire(this, intensity),
+        position: position,
+        scale: scale,
+        intensity: intensity
+      });
+    }
+  }
+
 
   init_keys() {
 
@@ -139,12 +185,14 @@ export class MyScene extends CGFscene {
   }
 
   views() {
-    this.showForest    = false;
+    this.showForest    = true;
     this.showAxis      = false;
     this.showPanorama  = true;
     this.showGrass     = true;
     this.showBuilding  = true;
     this.showHeli      = true;
+    this.showLake     = false;
+    this.showFire     = true;
   }
 
   initLights() {
@@ -171,6 +219,15 @@ export class MyScene extends CGFscene {
     }
     const deltaTime = Math.min(t - this.lastUpdateTime, 50); // Cap at 50ms to avoid jumps
     this.lastUpdateTime = t;
+
+    // Update fire animation
+    if (this.showFire && this.fires) {
+      for (let fireObj of this.fires) {
+        fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
+        fireObj.fire.update(deltaTime);
+      }
+    }
+
 
     if (this.showHeli && this.heli) {
 
@@ -263,6 +320,26 @@ export class MyScene extends CGFscene {
     if (this.showHeli) {
       this.pushMatrix();
       this.heli.display();
+      this.popMatrix();
+    }
+
+    // Fires (positioned randomly in the forest)
+    if (this.showFire && this.fires) {
+      for (let fireObj of this.fires) {
+        this.pushMatrix();
+        this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
+        this.translate(-10, -0.5, -20); // Same base position as forest
+        this.translate(fireObj.position.x, 0, fireObj.position.z);
+        this.scale(fireObj.scale, fireObj.scale, fireObj.scale);
+        fireObj.fire.display();
+        this.popMatrix();
+      }
+    }
+
+    // Lake
+    if (this.showLake) {
+      this.pushMatrix();
+      this.lake.display();
       this.popMatrix();
     }
   }

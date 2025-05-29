@@ -42,12 +42,10 @@ export class MyInterface extends CGFinterface {
         // Lake
         this.gui.add(this.scene, 'showLake').name('Show Lake');
 
-        // Fire
+        // Fire - Updated to work with fires array and regenerate based on trees
         this.gui.add(this.scene, 'showFire').name('Show Fire');
         this.gui.add(this.scene, 'fireIntensity', 0.1, 3.0).name('Fire Intensity').onChange(() => {
-            if (this.scene.fire) {
-                this.scene.fire.setIntensity(this.scene.fireIntensity);
-            }
+            this.scene.updateFireIntensity();
         });
 
         

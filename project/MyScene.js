@@ -1,12 +1,66 @@
-import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
+generateFires() {
+    this.fires = [];
+    
+    // Number of fires proportional to BOTH number of trees AND fire intensity
+    // Base formula: (trees / 10) * intensity, with min 1 and max reasonable limit
+    const baseFires = Math.floor((this.numTrees / 10) * this.fireIntensity);
+    this.numFires = Math.max(1, Math.min(baseFires, Math.floor(this.numTrees / 3))); // Cap at 1/3 of trees
+    
+    // Get tree positions from the forest
+    const treePositions = this.forest.trees.map(treeObj => ({
+      x: treeObj.x,
+      z: treeObj.z
+    }));
+    
+    if (treePositions.length === 0) return; // No trees, no fires
+    
+    const minDistance = 6; // Minimum distance between fires
+    
+    for (let i = 0; i < this.numFires; i++) {
+      let position;
+      let attempts = 0;
+      
+      // Try to find a good fire position near trees
+      do {
+        // Pick a random tree as base location
+        const randomTree = treePositions[Math.floor(Math.random() * treePositions.length)];
+        
+        // Add some offset from the tree (fire spreads from tree)
+        const offsetRadius = 1 + Math.random() * 3; // 1-4 units from tree
+        const offsetAngle = Math.random() * Math.PI * 2;
+        
+        position = {
+          x: randomTree.x + Math.cos(offsetAngle) * offsetRadius,
+          z: randomTree.z + Math.sin(offsetAngle) * offsetRadius
+        };
+        
+        attempts++;
+      } while (attempts < 50 && this.fires.some(fire => {
+        const dx = fire.position.x - position.x;
+        const dz = fire.position.z - position.z;
+        return Math.sqrt(dx * dx + dz * dz) < minDistance;
+      }));
+      
+      // Create fire with intensity-based properties
+      const fireIntensityVariation = this.fireIntensity * (0.7 + Math.random() * 0.6); // Vary around base intensity
+      const scale = 0.8 + Math.random() * 0.4; // 0.8 to 1.2
+      
+      this.fires.push({
+        fire: new MyFire(this, fireIntensityVariation),
+        position: position,
+        scale: scale,
+        intensity: fireIntensityVariation
+      });
+    }
+  }import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
 import { MyBuilding } from "./MyBuilding.js";
 import { MyForest } from "./MyForest.js";
 import { MyHeli } from './MyHeli.js';
-import { MyLake } from './MyLake.js';
 import { MyFire } from './MyFire.js';
+import { MyLake } from './MyLake.js';
 
 
 /**
@@ -46,6 +100,10 @@ export class MyScene extends CGFscene {
     this.leavesTexture = new CGFtexture(this, "images/folhas.png");
     this.trunkTexture = new CGFtexture(this, "images/tronco.png");
 
+    // Water textures for lake
+    this.waterTexture = new CGFtexture(this, "images/waterTex.jpg");
+    this.waterMap = new CGFtexture(this, "images/waterMap.jpg");
+
     // Appearances
     // Grass Appearance
     this.grassAppearance = new CGFappearance(this);
@@ -59,7 +117,14 @@ export class MyScene extends CGFscene {
     this.plane = new MyPlane(this, 64);
     this.sphere = new MySphere(this, 50, 50);
     this.panorama = new MyPanorama(this, this.panoramaTexture);
+    
+    // Lake
+    this.lake = new MyLake(this, this.waterTexture, this.waterMap);
+    
+    // Initialize numTrees before forest creation
+    this.numTrees = 50;     
     this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Forest
+    
     this.building = new MyBuilding(
       this,
       12,                    // total width across all 3 modules
@@ -106,7 +171,6 @@ export class MyScene extends CGFscene {
     this.helipadPosition.y *= this.scaleFactor;
     
     // Update Forest
-    this.numTrees = 50;     
     this.updateForest = () => {
         this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Create a forest with 5 rows, 4 columns, covering 40x30 area
     };
@@ -115,16 +179,11 @@ export class MyScene extends CGFscene {
     this.heli = new MyHeli(this, this.helipadPosition);
     this.heli.speedFactor = () => this.speedFactor;
 
-    // Lake
-    this.lake = new MyLake(this);
-
-    
-    // Fire
+    // Fire - Initialize fires array and parameters
     this.fires = [];
     this.numFires = 5; // Número de focos de incêndio
     this.fireIntensity = 1.2;
     this.generateFires();
-
 
     this.views(); // Set elements to be displayed
     this.enableTextures(true); // Enable textures
@@ -166,9 +225,7 @@ export class MyScene extends CGFscene {
     }
   }
 
-
   init_keys() {
-
     // Initialize activeKeys object
     this.activeKeys = {};
 
@@ -181,7 +238,6 @@ export class MyScene extends CGFscene {
     document.addEventListener('keyup', (e) => {
       this.activeKeys[e.code] = false;
     });
-
   }
 
   views() {
@@ -191,8 +247,8 @@ export class MyScene extends CGFscene {
     this.showGrass     = true;
     this.showBuilding  = true;
     this.showHeli      = true;
-    this.showLake     = false;
-    this.showFire     = true;
+    this.showFire      = true;
+    this.showLake      = true;
   }
 
   initLights() {
@@ -220,17 +276,22 @@ export class MyScene extends CGFscene {
     const deltaTime = Math.min(t - this.lastUpdateTime, 50); // Cap at 50ms to avoid jumps
     this.lastUpdateTime = t;
 
+    // Update water shader timeFactor
+    if (this.showLake && this.lake) {
+      this.lake.update(deltaTime);
+    }
+
     // Update fire animation
     if (this.showFire && this.fires) {
       for (let fireObj of this.fires) {
-        fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
-        fireObj.fire.update(deltaTime);
+        if (fireObj && fireObj.fire) {  // Safety check
+          fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
+          fireObj.fire.update(deltaTime);
+        }
       }
     }
 
-
     if (this.showHeli && this.heli) {
-
       this.heli.speedFactor = this.speedFactor;
 
       // Movement controls
@@ -286,7 +347,6 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
     
-
     // Grass Plane
     if (this.showGrass) {
       this.pushMatrix();
@@ -304,6 +364,16 @@ export class MyScene extends CGFscene {
       this.translate(0, 0, 0);
       this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);  
       this.building.display();
+      this.popMatrix();
+    }
+
+    // Lake (circular, positioned in front of hospital to the left)
+    if (this.showLake) {
+      this.pushMatrix();
+      this.translate(-90, 0.1, -55); // Moved 70 left and 70 front
+      this.rotate(-Math.PI / 2, 1, 0, 0); // Rotate to be horizontal first
+      this.scale(25, 25, 1); // Perfect circle - equal X and Y scaling
+      this.lake.display();
       this.popMatrix();
     }
 
@@ -326,21 +396,16 @@ export class MyScene extends CGFscene {
     // Fires (positioned randomly in the forest)
     if (this.showFire && this.fires) {
       for (let fireObj of this.fires) {
-        this.pushMatrix();
-        this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
-        this.translate(-10, -0.5, -20); // Same base position as forest
-        this.translate(fireObj.position.x, 0, fireObj.position.z);
-        this.scale(fireObj.scale, fireObj.scale, fireObj.scale);
-        fireObj.fire.display();
-        this.popMatrix();
+        if (fireObj && fireObj.fire) {  // Safety check
+          this.pushMatrix();
+          this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
+          this.translate(-10, -0.5, -20); // Same base position as forest
+          this.translate(fireObj.position.x, 0, fireObj.position.z);
+          this.scale(fireObj.scale, fireObj.scale, fireObj.scale);
+          fireObj.fire.display();
+          this.popMatrix();
+        }
       }
-    }
-
-    // Lake
-    if (this.showLake) {
-      this.pushMatrix();
-      this.lake.display();
-      this.popMatrix();
     }
   }
 }

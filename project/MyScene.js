@@ -184,8 +184,15 @@ export class MyScene extends CGFscene {
       
       // Takeoff/Landing
       if (this.activeKeys['KeyP'] && !this.activeKeys['KeyL']) this.heli.takeOff();
-      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) this.heli.land();
-      
+      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) {
+        // Passa a posição do helipad atualizada para o helicóptero
+        this.heli.initPosition = [
+          this.helipadPosition.x,
+          this.helipadPosition.y,
+          this.helipadPosition.z
+        ];
+        this.heli.land();
+      }      
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();
       

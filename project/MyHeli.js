@@ -84,6 +84,44 @@ export class MyHeli extends CGFobject {
     } else {
       this.targetRotorSpeed = 1;
     }
+    
+    if (this.isLanding && this.targetPosition) {
+      const distanceToTarget = Math.sqrt(
+        Math.pow(this.position[0] - this.targetPosition[0], 2) +
+        Math.pow(this.position[2] - this.targetPosition[2], 2)
+      );
+
+      // If far from target, navigate to it
+      if (distanceToTarget > 1.0) {
+        const directionX = this.targetPosition[0] - this.position[0];
+        const directionZ = this.targetPosition[2] - this.position[2];
+        
+        // Calculate target angle
+        const targetAngle = Math.atan2(directionX, directionZ);
+        
+        // Smoothly turn towards target
+        let angleDiff = targetAngle - this.angle;
+        // Normalize angle difference to [-π, π]
+        angleDiff = ((angleDiff + Math.PI) % (2 * Math.PI)) - Math.PI;
+        
+        // Turn gradually
+        if (Math.abs(angleDiff) > 0.1) {
+          this.angle += Math.sign(angleDiff) * Math.min(this.rotationSpeed * 2 * deltaTime * 60, Math.abs(angleDiff));
+        }
+        
+        // Move forward if roughly facing the target
+        if (Math.abs(angleDiff) < Math.PI/4) {
+          const speed = 0.1 * this.speedFactor;
+          this.velocity[0] = Math.sin(this.angle) * speed;
+          this.velocity[2] = Math.cos(this.angle) * speed;
+        }
+      } else {
+        // Close enough, stop moving horizontally
+        this.velocity[0] = 0;
+        this.velocity[2] = 0;
+      }
+    }
+
 
     // Smoothly interpolate rotor speed toward target
     this.rotorSpeed += (this.targetRotorSpeed - this.rotorSpeed) * 
@@ -287,12 +325,17 @@ export class MyHeli extends CGFobject {
    * - Automatically retracts bucket
    */
   land() {
+    this.flyToHelipad();
+  }
+
+  flyToHelipad() {
     if (!this.isOnGround && !this.isLanding) {
       this.isLanding = true;
-      this.targetAltitude = 0;
+      this.targetAltitude = this.initPosition[1];
+      this.targetPosition = [...this.initPosition]; // Usar a posição inicial (helipad)
       this.speed *= 0.5;
       this.bucketDeployed = false;
-      this.targetRotorSpeed = 0.3; // Slow down rotors
+      this.targetRotorSpeed = 0.3;
     }
   }
 

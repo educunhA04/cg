@@ -1,58 +1,4 @@
-generateFires() {
-    this.fires = [];
-    
-    // Number of fires proportional to BOTH number of trees AND fire intensity
-    // Base formula: (trees / 10) * intensity, with min 1 and max reasonable limit
-    const baseFires = Math.floor((this.numTrees / 10) * this.fireIntensity);
-    this.numFires = Math.max(1, Math.min(baseFires, Math.floor(this.numTrees / 3))); // Cap at 1/3 of trees
-    
-    // Get tree positions from the forest
-    const treePositions = this.forest.trees.map(treeObj => ({
-      x: treeObj.x,
-      z: treeObj.z
-    }));
-    
-    if (treePositions.length === 0) return; // No trees, no fires
-    
-    const minDistance = 6; // Minimum distance between fires
-    
-    for (let i = 0; i < this.numFires; i++) {
-      let position;
-      let attempts = 0;
-      
-      // Try to find a good fire position near trees
-      do {
-        // Pick a random tree as base location
-        const randomTree = treePositions[Math.floor(Math.random() * treePositions.length)];
-        
-        // Add some offset from the tree (fire spreads from tree)
-        const offsetRadius = 1 + Math.random() * 3; // 1-4 units from tree
-        const offsetAngle = Math.random() * Math.PI * 2;
-        
-        position = {
-          x: randomTree.x + Math.cos(offsetAngle) * offsetRadius,
-          z: randomTree.z + Math.sin(offsetAngle) * offsetRadius
-        };
-        
-        attempts++;
-      } while (attempts < 50 && this.fires.some(fire => {
-        const dx = fire.position.x - position.x;
-        const dz = fire.position.z - position.z;
-        return Math.sqrt(dx * dx + dz * dz) < minDistance;
-      }));
-      
-      // Create fire with intensity-based properties
-      const fireIntensityVariation = this.fireIntensity * (0.7 + Math.random() * 0.6); // Vary around base intensity
-      const scale = 0.8 + Math.random() * 0.4; // 0.8 to 1.2
-      
-      this.fires.push({
-        fire: new MyFire(this, fireIntensityVariation),
-        position: position,
-        scale: scale,
-        intensity: fireIntensityVariation
-      });
-    }
-  }import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
+import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
 import { MyPlane } from "./MyPlane.js";
 import { MySphere } from "./MySphere.js";
 import { MyPanorama } from "./MyPanorama.js";
@@ -302,7 +248,15 @@ export class MyScene extends CGFscene {
       
       // Takeoff/Landing
       if (this.activeKeys['KeyP'] && !this.activeKeys['KeyL']) this.heli.takeOff();
-      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) this.heli.land();
+      if (this.activeKeys['KeyL'] && !this.activeKeys['KeyP']) {
+        // Passa a posição do helipad atualizada para o helicóptero
+        this.heli.initPosition = [
+          this.helipadPosition.x,
+          this.helipadPosition.y,
+          this.helipadPosition.z
+        ];
+        this.heli.land();
+      }      
       
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();

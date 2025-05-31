@@ -49,87 +49,92 @@ export class MyHeli extends CGFobject {
     this.maxTilt = Math.PI/12;      // Max tilt (15 degrees)
     this.isLanding = false;         // True during landing sequence
     this.isTakingOff = false;       // True during takeoff sequence
-    this.isonHelipad = true;        // True when landed on helipad
+    this.isonHelipad = true;         // True when landed
     this.rotorSpeed = 0;            // Current rotor speed (normalized 0-1)
     this.targetRotorSpeed = 0;      // Target speed for smooth transitions
     this.maxRotorSpeed = 10;        // Maximum rotation speed (radians per frame)
     this.rotorAcceleration = 0.02;  // How fast rotors speed up/slow down
     this.mainRotorAngle = 0;        // Current rotation angle of main rotor
     this.tailRotorAngle = 0;        // Current rotation angle of tail rotor
-    this.takeoffSpeed = 0.2;        // Speed of ascent during takeoff
-    this.hoverAmplitude = 0.1;      // Small vertical movement range
-    this.hoverSpeed = 0.5;          // Speed of hover oscillation
+    this.takeoffSpeed = 0.2;    // Speed of ascent during takeoff
+    this.hoverAmplitude = 0.1;  // Small vertical movement range
+    this.hoverSpeed = 0.5;      // Speed of hover oscillation
 
-    // Enhanced bucket state system
-    this.bucketDeployed = false;    // Bucket deployment state
+    // Bucket state system
+    this.isOnLake = false; // True when helicopter is over the lake
+    this.bucketDeployed = false;    // Water bucket state (deployed/retracted)
     this.bucketHeight = 0;          // Bucket animation progress (0-1)
-    this.bucketFull = false;        // Whether bucket contains water
-    this.isOverLake = false;        // True when helicopter is over the lake
-    this.isOnLake = false;          // True when landed on lake surface
-    this.isFillingBucket = false;   // True during water collection
-    this.fillStartTime = 0;         // When filling started
-    this.fillDuration = 3000;      // Time to fill bucket (3 seconds)
-    
-    // Lake configuration
     this.lakePosition = { x: 0, y: 0.1, z: 55 };
     this.lakeRadius = 25;
-    this.lakeHoverHeight = 2;       // Height above lake for water collection
+    this.isOverLake = false;
+    this.isFillingBucket = false;
+    this.fillStartTime = 0;
+    this.bucketFull = false;
+
     
-    // Initialize textures and materials
+    // Initialize textures  
     this.initTextures();
+    // Initialize materials
     this.initMaterials();
   }
 
-  // Enhanced update method with improved bucket logic
+  // Handle Heli Movements 
+  // Update method to handle animation and physics
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000;
 
     // Set target rotor speed based on helicopter state
-    if (this.isTakingOff || !this.isonHelipad && !this.isOnLake) {
-        this.targetRotorSpeed = 1; // Full speed when airborne
+    if (this.isTakingOff || !this.isonHelipad) {
+        this.targetRotorSpeed = 1; // Full speed when airborne or taking off
     } else if (this.isLanding) {
-        this.targetRotorSpeed = 0.3; // Slower during landing
-    } else if (this.isonHelipad || this.isOnLake) {
-        this.targetRotorSpeed = this.isFillingBucket ? 0.3 : 0; // Idle or off
+        this.targetRotorSpeed = 0.3;
+    } else if (this.isonHelipad) {
+        this.targetRotorSpeed = 0;
     } else {
         this.targetRotorSpeed = 1;
     }
 
-    // Landing navigation logic
+
+    
     if (this.isLanding && this.targetPosition) {
       const distanceToTarget = Math.sqrt(
         Math.pow(this.position[0] - this.targetPosition[0], 2) +
         Math.pow(this.position[2] - this.targetPosition[2], 2)
       );
 
-      // Navigate to target if far away
+      // If far from target, navigate to it
       if (distanceToTarget > 1.0) {
         const directionX = this.targetPosition[0] - this.position[0];
         const directionZ = this.targetPosition[2] - this.position[2];
         
+        // Calculate target angle
         const targetAngle = Math.atan2(directionX, directionZ);
+        
+        // Smoothly turn towards target
         let angleDiff = targetAngle - this.angle;
+        // Normalize angle difference to [-π, π]
         angleDiff = ((angleDiff + Math.PI) % (2 * Math.PI)) - Math.PI;
         
-        // Turn towards target
+        // Turn gradually
         if (Math.abs(angleDiff) > 0.1) {
           this.angle += Math.sign(angleDiff) * Math.min(this.rotationSpeed * 2 * deltaTime * 60, Math.abs(angleDiff));
         }
         
-        // Move forward if facing target
+        // Move forward if roughly facing the target
         if (Math.abs(angleDiff) < Math.PI/4) {
           const speed = 0.1 * this.speedFactor;
           this.velocity[0] = Math.sin(this.angle) * speed;
           this.velocity[2] = Math.cos(this.angle) * speed;
         }
       } else {
-        // Close enough, stop horizontal movement
+        // Close enough, stop moving horizontally
         this.velocity[0] = 0;
         this.velocity[2] = 0;
       }
     }
 
-    // Smoothly interpolate rotor speed
+
+    // Smoothly interpolate rotor speed toward target
     this.rotorSpeed += (this.targetRotorSpeed - this.rotorSpeed) * 
                       this.rotorAcceleration * deltaTime * 60;
     
@@ -137,90 +142,82 @@ export class MyHeli extends CGFobject {
     this.mainRotorAngle += this.rotorSpeed * this.maxRotorSpeed * deltaTime * 60;
     this.tailRotorAngle += this.rotorSpeed * this.maxRotorSpeed * 2 * deltaTime * 60;
     
+    // Keep angles in 0-2PI range
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
 
-    // Update position
+    // Update position with current altitude
     this.position[1] = this.altitude;
     this.position[0] += this.velocity[0] * deltaTime * 60;
+    this.position[1] += this.velocity[1] * deltaTime * 60;
     this.position[2] += this.velocity[2] * deltaTime * 60;
 
-    // Check lake proximity
-    this.checkIfOverLake();
-
-    // Altitude control and landing/takeoff logic
-    if (this.isTakingOff || this.isLanding) {
+    // Altitude control (takeoff/landing)
+    if ((this.isTakingOff || this.isLanding) ) {
+        // Allow takeoff even with full bucket
       if (this.isTakingOff) {
-        const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
-        this.altitude += altitudeChange;
+          const altitudeChange = (this.targetAltitude - this.altitude) * 0.5 * deltaTime;
+          this.altitude += altitudeChange;
       }
 
-      // Automatic bucket deployment during flight
+      // Automatic bucket control:
+      // - Deploys at 30% cruise altitude during takeoff
+      // - Retracts at 50% cruise altitude during landing
       if (this.isTakingOff && this.altitude > this.cruiseAltitude * 0.3) {
         this.bucketDeployed = true;
       }
-      
-      // During landing approach to lake, keep bucket deployed
-      if (this.isLanding && this.isOverLake) {
-        this.bucketDeployed = true;
-      }
-      
-      // During landing approach to helipad, retract bucket
-      if (this.isLanding && !this.isOverLake && this.altitude < this.cruiseAltitude * 0.5) {
+      if (this.isLanding && this.altitude < this.cruiseAltitude * 0.5) {
         this.bucketDeployed = false;
       }
+      
+      this.checkIfOverLake();
 
-      // Check if reached target altitude
+      if (this.isLanding && this.isOverLake) {
+            this.bucketDeployed = true;
+      }
+
+      // Snap to target altitude when close enough
       if (Math.abs(this.altitude - this.targetAltitude) < 0.1) {
         this.altitude = this.targetAltitude;
         this.isTakingOff = false;
         this.isLanding = false;
 
-        // Determine landing state
-        this.isonHelipad = Math.abs(this.altitude - this.initPosition[1]) < 0.1 && 
-                          !this.isOverLake;
-        this.isOnLake = Math.abs(this.altitude - (this.lakePosition.y + this.lakeHoverHeight)) < 0.1 && 
-                       this.isOverLake;
-
-        // Handle helipad landing
+        // Check if we're at the initial position (helipad) height
+        this.isonHelipad = Math.abs(this.altitude - this.initPosition[1]) < 0.1;
+        this.isOnLake = Math.abs(this.altitude - this.lakePosition[1]) <= 2;
+        // Helipad
+        // Force tilt to zero when landing is complete
         if (this.isonHelipad) {
           this.tiltAngle = 0;
-          this.velocity = [0, 0, 0];
+          this.velocity = [0, 0, 0]; // Stop movement
+          // Set target to 0, but let the rotor speed interpolate naturally
           this.targetRotorSpeed = 0;
-          this.bucketDeployed = false;
-          // Empty bucket when returning to helipad
-          this.bucketFull = false;
         }
 
-        // Handle lake landing (water collection)
+      
+        //Bucket
         if (this.isOnLake) {
           this.tiltAngle = 0;
-          this.velocity = [0, 0, 0];
-          this.targetRotorSpeed = 0.3; // Keep rotors spinning during water collection
-          this.bucketDeployed = true;
-          
-          // Start filling process if bucket is empty
-          if (!this.bucketFull && !this.isFillingBucket) {
-            this.isFillingBucket = true;
-            this.fillStartTime = Date.now();
+          this.velocity = [0, 0, 0]; // Stop movement
+          this.targetRotorSpeed = 0.3;
+          this.isFillingBucket = true;
+          this.fillStartTime = Date.now();
+          const fillDuration = Date.now() - this.fillStartTime;
+          if (fillDuration > 3000) { // 3 segundos para encher
+              this.bucketFull = true;
+              this.isFillingBucket = false;
           }
         }
+            
       }
-
-      // Gradual tilt reduction during landing
+        
+    
+      // During landing, gradually reduce tilt as altitude decreases
       if (this.isLanding) {
+        // Calculate progress (0 to 1) of landing
         const landingProgress = 1 - (this.altitude / this.cruiseAltitude);
+        // Interpolate tilt angle based on landing progress
         this.tiltAngle *= (1 - landingProgress * 0.1 * deltaTime * 60);
-      }
-    }
-
-    // Handle bucket filling process
-    if (this.isFillingBucket && this.isOnLake) {
-      const fillElapsed = Date.now() - this.fillStartTime;
-      if (fillElapsed >= this.fillDuration) {
-        this.bucketFull = true;
-        this.isFillingBucket = false;
-        console.log("Bucket filled with water!");
       }
     }
 
@@ -232,7 +229,7 @@ export class MyHeli extends CGFobject {
       this.bucketHeight = Math.max(this.bucketHeight - bucketSpeed, 0);
     }
     
-    // Dynamic tilt for flight dynamics
+    // Dynamic tilt (forward/backward leaning) - only when not landing
     if (!this.isLanding && !this.isonHelipad && !this.isOnLake) {
       const forwardSpeed = this.velocity[0] * Math.sin(this.angle) + this.velocity[2] * Math.cos(this.angle);
 
@@ -245,14 +242,16 @@ export class MyHeli extends CGFobject {
       }
     }
 
-    // Movement input handling
+    // Continue accelerating while W is pressed, even at max tilt
     if (!this.isonHelipad && !this.isOnLake) {
+        // Continue accelerating while W is pressed
         if (this.scene.activeKeys['KeyW']) {
             const accel = this.acceleration * deltaTime * 60;
             this.velocity[0] += Math.sin(this.angle) * accel;
             this.velocity[2] += Math.cos(this.angle) * accel;
         }
 
+        // Continue decelerating while S is pressed
         if (this.scene.activeKeys['KeyS']) {
             const decel = this.acceleration * deltaTime * 60;
             this.velocity[0] -= Math.sin(this.angle) * decel * 0.5;
@@ -260,23 +259,26 @@ export class MyHeli extends CGFobject {
         }
     }
     
-    // Update position for airborne helicopter
+    // Update position if airborne
     if (!this.isonHelipad && !this.isOnLake) {
       this.position[0] += this.velocity[0] * deltaTime * 60;
       this.position[2] += this.velocity[2] * deltaTime * 60;
     }
     
-    // Natural deceleration
+    // Natural deceleration (only when no keys are pressed)
     if (!this.scene.activeKeys['KeyW'] && !this.scene.activeKeys['KeyS']) {
       this.velocity[0] *= 0.98;
       this.velocity[2] *= 0.98;
     }
+
   }
 
-  // Movement methods
+  // Turns the helicopter by a specified angle (in radians)
+
   turn(v) {
       if (!this.isonHelipad && !this.isOnLake) {
           this.angle += v;
+          // Update velocity direction while maintaining magnitude
           const speed = Math.sqrt(this.velocity[0]**2 + this.velocity[2]**2);
           if (speed > 0) {
               this.velocity[0] = Math.sin(this.angle) * speed;
@@ -285,21 +287,28 @@ export class MyHeli extends CGFobject {
       }
   }
 
+  // Accelerates/decelerates the helicopter by a specified amount
   accelerate(v) {
       if (!this.isonHelipad && !this.isOnLake) {
+          // Calculate current speed
           const speed = Math.sqrt(this.velocity[0]**2 + this.velocity[2]**2);
+          
+          // Apply acceleration with speed factor
           const accelerationAmount = v * this.speedFactor;
           const newSpeed = Math.max(0, speed + accelerationAmount);
           
           if (speed > 0) {
+              // Maintain direction but change magnitude
               const ratio = newSpeed / speed;
               this.velocity[0] *= ratio;
               this.velocity[2] *= ratio;
           } else {
+              // If currently stopped, start moving in current facing direction
               this.velocity[0] = Math.sin(this.angle) * newSpeed;
               this.velocity[2] = Math.cos(this.angle) * newSpeed;
           }
           
+          // Enforce speed limits (also affected by speed factor)
           const effectiveMaxSpeed = this.maxSpeed * this.speedFactor;
           if (newSpeed > effectiveMaxSpeed) {
               const ratio = effectiveMaxSpeed / newSpeed;
@@ -308,7 +317,6 @@ export class MyHeli extends CGFobject {
           }
       }
   }
-
   moveForward() {
       if (!this.isonHelipad && !this.isOnLake) {
           this.accelerate(this.acceleration * 0.2 * this.speedFactor);
@@ -323,74 +331,62 @@ export class MyHeli extends CGFobject {
 
   turnLeft() {
       if (!this.isonHelipad && !this.isOnLake) {
-          this.turn(this.rotationSpeed * this.speedFactor);
+          this.turn(2*this.rotationSpeed * this.speedFactor);
       }
   }
 
   turnRight() {
       if (!this.isonHelipad && !this.isOnLake) {
-          this.turn(-this.rotationSpeed * this.speedFactor);
+          this.turn(-2*this.rotationSpeed * this.speedFactor);
       }
   }
 
-  // Enhanced takeoff logic
+  /** Initiates takeoff sequence:
+   * - Rises to cruiseAltitude
+   * - Automatically deploys bucket
+   */
   takeOff() {
       if (this.isonHelipad) {
-          // Taking off from helipad
           this.tiltAngle = 0;
           this.isTakingOff = true;
           this.isonHelipad = false;
           this.targetAltitude = this.cruiseAltitude;
-          this.bucketDeployed = false;
+          this.bucketDeployed = false; 
           this.speed = 0;
-          console.log("Taking off from helipad");
       }
-      else if (this.isOnLake) {
-          // Taking off from lake (with or without water)
+      else if (this.isOnLake && this.bucketFull) {
           this.tiltAngle = 0;
           this.isTakingOff = true;
           this.isOnLake = false;
-          this.isFillingBucket = false; // Stop any ongoing filling
+          this.bucketDeployed = true;
           this.targetAltitude = this.cruiseAltitude;
-          this.bucketDeployed = true; // Keep bucket deployed
+          this.bucketDeployed = true; 
           this.speed = 0;
-          
-          if (this.bucketFull) {
-              console.log("Taking off from lake with full bucket");
-          } else {
-              console.log("Taking off from lake with empty bucket");
-          }
       }
   }
 
-  // Enhanced landing logic with intelligent destination selection
+  /** Initiates landing sequence:
+   * - Descends to ground (y=0)
+   * - Reduces speed by 50%
+   * - Automatically retracts bucket
+   */
   land() {
-    // If bucket is full, go to helipad to drop water
-    if (this.bucketFull) {
+    if (!this.isOverLake && !this.isOnLake && !this.bucketFull) {
       this.flyToHelipad();
     }
-    // If over lake and bucket is empty, land to fill
     else if (this.isOverLake && !this.bucketFull) {
       this.flyToFillBucket();
     }
-    // If not over lake and bucket is empty, go to helipad
-    else if (!this.isOverLake && !this.bucketFull) {
-      this.flyToHelipad();
-    }
-    // Default case: go to helipad
-    else {
-      this.flyToHelipad();
-    }
+     
   }
 
   flyToFillBucket() {
-    if (!this.isonHelipad && !this.isLanding && !this.bucketFull) {
+    if (!this.isonHelipad && !this.isLanding) {
       this.isLanding = true;
-      this.targetAltitude = this.lakePosition.y + this.lakeHoverHeight;
-      this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z];
-      this.speed *= 0.5;
-      this.bucketDeployed = true;
-      console.log("Flying to lake to fill bucket");
+      this.targetAltitude = this.lakePosition.y + 2; // Hover above water
+      this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z]; // Fly to lake position
+      this.speed *= 0.5; // Reduce speed for landing
+      this.bucketDeployed = false; // Ensure bucket is deployed
     }
   }
 
@@ -398,41 +394,39 @@ export class MyHeli extends CGFobject {
     if (!this.isonHelipad && !this.isLanding) {
       this.isLanding = true;
       this.targetAltitude = this.initPosition[1];
-      this.targetPosition = [...this.initPosition];
+      this.targetPosition = [...this.initPosition]; // Usar a posição inicial (helipad)
       this.speed *= 0.5;
+      this.bucketDeployed = false;
       this.targetRotorSpeed = 0.3;
-      console.log("Flying to helipad");
     }
   }
 
   resetPosition() {
+      // Reset position to initial position (keeping y coordinate)
       this.position = [...this.initPosition];
       this.altitude = this.initPosition[1];
+      
+      // Reset movement properties
       this.velocity = [0, 0, 0];
       this.angle = 0;
       this.speed = 0;
       this.tiltAngle = 0;
       
-      // Reset all states
+      // Ensure helicopter is on ground
       this.isonHelipad = true;
-      this.isOnLake = false;
       this.isLanding = false;
       this.isTakingOff = false;
-      this.isFillingBucket = false;
-      
-      // Reset bucket system
-      this.bucketDeployed = false;
-      this.bucketHeight = 0;
-      this.bucketFull = false;
       
       // Stop rotors
       this.rotorSpeed = 0;
       this.targetRotorSpeed = 0;
       
-      console.log("Helicopter reset to helipad");
+      // Retract bucket
+      this.bucketDeployed = false;
+      this.bucketHeight = 0;
   }
 
-  // Utility methods
+  // Bucket state system methods
   checkIfOverLake() {
     const distanceToLake = Math.sqrt(
       Math.pow(this.position[0] - this.lakePosition.x, 2) +
@@ -440,6 +434,7 @@ export class MyHeli extends CGFobject {
     );
     this.isOverLake = distanceToLake <= this.lakeRadius;
     return this.isOverLake;
+
   }
 
   checkAtHelipad() {
@@ -450,20 +445,8 @@ export class MyHeli extends CGFobject {
     return distance <= 3;
   }
 
-  // Get current helicopter status
-  getStatus() {
-    return {
-      position: this.position,
-      isOnHelipad: this.isonHelipad,
-      isOnLake: this.isOnLake,
-      isOverLake: this.isOverLake,
-      bucketDeployed: this.bucketDeployed,
-      bucketFull: this.bucketFull,
-      isFillingBucket: this.isFillingBucket
-    };
-  }
-
   initTextures() {
+    // Load high-resolution textures
     this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');
     this.bodyDoorTexture = new CGFtexture(this.scene, 'images/heli_body2.png');
     this.bodyTexture3 = new CGFtexture(this.scene, 'images/heli_body3.png');
@@ -473,7 +456,8 @@ export class MyHeli extends CGFobject {
   }
 
   initMaterials() {
-    // Door Material
+
+    // --- Door Material ---
     this.heliMatDoor = new CGFappearance(this.scene);
     this.heliMatDoor.setTexture(this.bodyDoorTexture);
     this.heliMatDoor.setTextureWrap('REPEAT', 'REPEAT');
@@ -482,7 +466,8 @@ export class MyHeli extends CGFobject {
     this.heliMatDoor.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMatDoor.setShininess(30);
 
-    // Body Material
+
+    // --- Body Material ---
     this.heliMat = new CGFappearance(this.scene);
     this.heliMat.setTexture(this.bodyTexture);
     this.heliMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -491,7 +476,7 @@ export class MyHeli extends CGFobject {
     this.heliMat.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMat.setShininess(30);
 
-    // Body Material 3
+    // --- Body Material 3 ---
     this.heliMat3 = new CGFappearance(this.scene);
     this.heliMat3.setTexture(this.bodyTexture3);
     this.heliMat3.setTextureWrap('REPEAT', 'REPEAT');
@@ -500,7 +485,7 @@ export class MyHeli extends CGFobject {
     this.heliMat3.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMat3.setShininess(30);
 
-    // Cockpit Glass Material
+    // --- Cockpit Glass Material ---
     this.glassMat = new CGFappearance(this.scene);
     this.glassMat.setTexture(this.glassTexture);
     this.glassMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -509,7 +494,8 @@ export class MyHeli extends CGFobject {
     this.glassMat.setSpecular(1.0, 1.0, 1.0, 0.5); 
     this.glassMat.setShininess(150);
 
-    // Metal Material
+
+    // --- Metal Material ---
     this.metalMat = new CGFappearance(this.scene);
     this.metalMat.setTexture(this.metalTexture);
     this.metalMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -518,7 +504,7 @@ export class MyHeli extends CGFobject {
     this.metalMat.setSpecular(0.9, 0.9, 0.9, 1);
     this.metalMat.setShininess(100);
 
-    // Rotor Material
+    // --- Rotor Material ---
     this.rotorMat = new CGFappearance(this.scene);
     this.rotorMat.setTexture(this.rotorTexture);
     this.rotorMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -526,6 +512,7 @@ export class MyHeli extends CGFobject {
     this.rotorMat.setDiffuse(0.5, 0.5, 0.5, 1);
     this.rotorMat.setSpecular(0.1, 0.1, 0.1, 1);
     this.rotorMat.setShininess(10);
+
   }
 
   display() {
@@ -540,6 +527,7 @@ export class MyHeli extends CGFobject {
       );
       s.rotate(this.angle, 0, 1, 0);
       s.rotate(this.tiltAngle, 1, 0, 0);
+    
 
     // Main body
     s.pushMatrix();
@@ -567,10 +555,11 @@ export class MyHeli extends CGFobject {
     // Tail boom
     s.pushMatrix();
       s.translate(0, 20.5,-10);
-      s.scale(0.3, 0.3, 9);
+      s.scale(0.3, 0.3, 9); // Longer tail
       this.heliMat.apply();
       this.tailBoom.display();
     s.popMatrix();
+   
 
     // Main rotor hub
     s.pushMatrix();
@@ -584,7 +573,7 @@ export class MyHeli extends CGFobject {
     for (let i = 0; i < 4; i++) {
       s.pushMatrix();
         s.translate(0, 22.6, 0);
-        s.rotate(this.mainRotorAngle + (i * Math.PI/2), 0, 1, 0);
+        s.rotate(this.mainRotorAngle + (i * Math.PI/2), 0, 1, 0); // Added base rotation
         s.translate(3, 0, 0);
         s.scale(6, 0.05, 0.3);
         this.metalMat.apply();
@@ -592,7 +581,7 @@ export class MyHeli extends CGFobject {
       s.popMatrix();
     }
 
-    // Tail fin
+     // Tail fin
     s.pushMatrix();
       s.translate(0, 20.8, -9.9);  
       s.rotate(Math.PI/2, 1, 0, 0); 
@@ -614,7 +603,7 @@ export class MyHeli extends CGFobject {
     for (let i = 0; i < 2; i++) {
       s.pushMatrix();
         s.translate(0.6, 21.4, -10.2); 
-        s.rotate(this.tailRotorAngle + (i * Math.PI), 1, 0, 0);
+        s.rotate(this.tailRotorAngle + (i * Math.PI), 1, 0, 0); // Added base rotation
         s.translate(0, 0, 0.5); 
         s.scale(0.05, 0.3, 1.5); 
         this.metalMat.apply();
@@ -622,7 +611,7 @@ export class MyHeli extends CGFobject {
       s.popMatrix();
     }
 
-    // Landing skids
+    // left skid 
     s.pushMatrix();
       s.translate(0.8, 18.9, -0.4);
       s.rotate(Math.PI/2, 1, 0, 0);
@@ -631,6 +620,7 @@ export class MyHeli extends CGFobject {
       this.skidSupport.display();
     s.popMatrix();
 
+    // right skid
     s.pushMatrix();
       s.translate(-0.8, 18.9, -0.4);
       s.rotate(Math.PI/2, 1, 0, 0);
@@ -638,7 +628,6 @@ export class MyHeli extends CGFobject {
       this.metalMat.apply();
       this.skidSupport.display();
     s.popMatrix();
-
 
     // right skid support
     s.pushMatrix();

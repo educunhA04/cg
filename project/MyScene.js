@@ -458,7 +458,8 @@ export class MyScene extends CGFscene {
       
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();
-      
+      if (this.activeKeys['KeyO']) this.heli.dropWater();
+
       // Pass deltaTime (in milliseconds) to helicopter
       this.heli.update(deltaTime);
     }

@@ -13,6 +13,7 @@ export class MyBuilding extends CGFobject {
    * @param {CGFtexture} doorTexture
    * @param {CGFtexture} signTexture   
    * @param {CGFtexture} helipadTexture  
+   * @param {CGFtexture} wallMapTexture  
    * @param {number[]} color             
    */
   constructor(
@@ -24,6 +25,7 @@ export class MyBuilding extends CGFobject {
     doorTexture,
     signTexture,
     helipadTexture,
+    wallMapTexture,
     color = [0.9, 0.9, 0.9, 1]
   ) {
     super(scene);
@@ -38,6 +40,7 @@ export class MyBuilding extends CGFobject {
     this.doorTexture    = doorTexture;
     this.signTexture    = signTexture;
     this.helipadTexture = helipadTexture;
+    this.wallMapTexture = wallMapTexture;
     this.color          = color;
 
     // derived dimensions
@@ -54,22 +57,71 @@ export class MyBuilding extends CGFobject {
     this.cube       = new MyCube(scene);
     this.circle     = new MyCircle(scene, 64);
 
+    this.initializeMaterials();
+  }
+
+  initializeMaterials() {
+    // Try to create wall shader, fallback to basic material if failed
+    this.wallShader = null;
+    this.useShader = false;
+
+    // Try to import and use CGFshader
+    try {
+      // Attempt to access CGFshader from the CGF library
+      const CGFModule = window.CGF || {};
+      const CGFshader = CGFModule.CGFshader;
+      
+      if (CGFshader && typeof CGFshader === 'function') {
+        this.wallShader = new CGFshader(this.scene.gl, "shaders/wall.vert", "shaders/wall.frag");
+        this.useShader = true;
+        console.log('Wall shader loaded successfully');
+      } else {
+        throw new Error('CGFshader not available');
+      }
+    } catch (error) {
+      console.warn('Failed to load wall shader:', error.message);
+      console.log('Falling back to basic textured material');
+      this.useShader = false;
+    }
 
     // wall material
-    this.wallMat = new CGFappearance(scene);
-    this.wallMat.setAmbient(...this.color);
-    this.wallMat.setDiffuse(...this.color);
-    this.wallMat.setSpecular(0.1, 0.1, 0.1, 1);
-    this.wallMat.setShininess(10);
+    this.wallMat = new CGFappearance(this.scene);
+    
+    if (this.useShader && this.wallShader) {
+      // Use brick shader
+      try {
+        this.wallMat.setShader(this.wallShader);
+        this.wallMat.setTexture(this.wallMapTexture);
+        this.wallMat.setTextureWrap('REPEAT', 'REPEAT');
+      } catch (error) {
+        console.warn('Failed to set shader on material:', error);
+        this.useShader = false;
+        this.setupBasicMaterial();
+      }
+    } else {
+      this.setupBasicMaterial();
+    }
 
     // helipad material
-    this.helipadMat = new CGFappearance(scene);
+    this.helipadMat = new CGFappearance(this.scene);
     this.helipadMat.setAmbient(1, 1, 1, 1);
     this.helipadMat.setDiffuse(1, 1, 1, 1);
     this.helipadMat.setSpecular(0.1, 0.1, 0.1, 1);
     this.helipadMat.setShininess(10);
     this.helipadMat.setTexture(this.helipadTexture);
     this.helipadMat.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
+  }
+
+  setupBasicMaterial() {
+    // Fallback to basic textured material
+    this.wallMat.setAmbient(...this.color);
+    this.wallMat.setDiffuse(...this.color);
+    this.wallMat.setSpecular(0.1, 0.1, 0.1, 1);
+    this.wallMat.setShininess(10);
+    if (this.wallMapTexture) {
+      this.wallMat.setTexture(this.wallMapTexture);
+      this.wallMat.setTextureWrap('REPEAT', 'REPEAT');
+    }
   }
 
   getHelipadPosition() {
@@ -80,7 +132,6 @@ export class MyBuilding extends CGFobject {
     };
   }
 
-  
   display() {
     this._drawModule(
       -(this.sideWidth/2 + this.centralWidth/2),
@@ -108,7 +159,22 @@ export class MyBuilding extends CGFobject {
   _drawModule(xOff, floors, width, depth, isCentral) {
     const s = this.scene;
 
+    // Apply the wall material (with or without shader)
     this.wallMat.apply();
+    
+    // Update shader uniforms only if shader is being used
+    if (this.useShader && this.wallShader) {
+      try {
+        this.wallShader.setUniformsValues({
+          uBuildingColor: this.color,
+          uSampler2: 0
+        });
+      } catch (error) {
+        console.warn('Failed to set shader uniforms:', error);
+        // Disable shader for future frames if it keeps failing
+        this.useShader = false;
+      }
+    }
 
     // main block
     s.pushMatrix();
@@ -138,12 +204,10 @@ export class MyBuilding extends CGFobject {
 
       s.pushMatrix();
       s.translate(xOff, DOOR_HEIGHT / 2 + 0.18, depth / 2 + 0.02);
-      s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1); // Scale the door (width is 30% of module width, height is 80% of floor height, small depth)
-        // Apply the window texture for the door
+      s.scale(DOOR_WIDTH, DOOR_HEIGHT, 0.1);
         this.windowQuad.appearance.setTexture(this.doorTexture);
-        this.windowQuad.display(); // Display the window quad for the door
-      s.popMatrix(); // Restore previous transformation matrix
-
+        this.windowQuad.display();
+      s.popMatrix();
 
       // BOMBEIROS sign
       const SIGN_WIDTH = 1.2;
@@ -158,7 +222,6 @@ export class MyBuilding extends CGFobject {
       s.popMatrix();
 
       // helipad
-
       const roofY = floors*this.floorH + 0.05;
       s.pushMatrix();
         s.translate(xOff, roofY, 0);

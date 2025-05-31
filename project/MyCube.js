@@ -1,4 +1,3 @@
-// MyCube.js
 import { CGFobject } from '../lib/CGF.js';
 
 export class MyCube extends CGFobject {
@@ -56,19 +55,27 @@ export class MyCube extends CGFobject {
      -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0,
     ];
 
+    // Texture coordinates - IDENTICAL mapping for all faces to ensure consistency
+    // This ensures wallMap.png is oriented the same way on every face
+    const texRepeatX = 3.0; // Horizontal repetitions
+    const texRepeatY = 1.5; // Vertical repetitions (creates horizontal brick aspect)
+    
     this.texCoords = [
-      // front
-      0,1, 1,1, 1,0, 0,0,
-      // back
-      0,1, 1,1, 1,0, 0,0,
-      // top
-      0,1, 1,1, 1,0, 0,0,
-      // bottom
-      0,1, 1,1, 1,0, 0,0,
-      // right
-      0,1, 1,1, 1,0, 0,0,
-      // left
-      0,1, 1,1, 1,0, 0,0,
+      // ALL faces use IDENTICAL texture coordinate mapping
+      // This prevents rotation/orientation issues
+      
+      // front face
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
+      // back face - SAME mapping
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
+      // top face - SAME mapping  
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
+      // bottom face - SAME mapping
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
+      // right face - SAME mapping
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
+      // left face - SAME mapping
+      0, texRepeatY,   texRepeatX, texRepeatY,   texRepeatX, 0,   0, 0,
     ];
 
     this.indices = [

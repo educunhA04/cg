@@ -344,17 +344,17 @@ export class MyHeli extends CGFobject {
 
   turnLeft() {
       if (!this.isonHelipad && !this.isOnLake) {
-          this.turn(this.rotationSpeed * this.speedFactor);
+          this.turn(2*this.rotationSpeed * this.speedFactor);
       }
   }
 
   turnRight() {
       if (!this.isonHelipad && !this.isOnLake) {
-          this.turn(-this.rotationSpeed * this.speedFactor);
+          this.turn(-2*this.rotationSpeed * this.speedFactor);
       }
   }
 
-  // FIXED: Enhanced takeoff logic with consistent bucket behavior
+  // takeoff logic with consistent bucket behavior
   takeOff() {
       if (this.isonHelipad) {
           // Taking off from helipad
@@ -379,7 +379,7 @@ export class MyHeli extends CGFobject {
       }
   }
 
-  // Enhanced landing logic with intelligent destination selection
+  // landing logic with intelligent destination selection
   land() {
     // If bucket is full, go to helipad to drop water
     if (this.bucketFull) {
@@ -405,7 +405,7 @@ export class MyHeli extends CGFobject {
       this.targetAltitude = this.lakePosition.y + this.lakeHoverHeight;
       this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z];
       this.speed *= 0.5;
-      this.bucketDeployed = true; // Ensure bucket is deployed for water collection
+      this.bucketDeployed = true; 
       console.log("Flying to lake to fill bucket");
     }
   }

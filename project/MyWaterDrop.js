@@ -30,11 +30,9 @@ export class MyWaterDrop extends CGFobject {
     update(deltaTime) {
         if (!this.active) return;
         
-        // deltaTime está em milissegundos, convertemos para segundos para a física
         const deltaSeconds = deltaTime / 1000;
         
-        // Ajuste a velocidade conforme necessário
-        this.y -= this.speed * deltaSeconds * 5; // Multiplicador para tornar a queda mais visível
+        this.y -= this.speed * deltaSeconds * 5; 
         
         this.age += deltaTime;
         
@@ -42,6 +40,7 @@ export class MyWaterDrop extends CGFobject {
             this.active = false;
         }
     }
+    
     display() {
         if (!this.active) return;
         

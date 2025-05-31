@@ -52,6 +52,8 @@ export class MyScene extends CGFscene {
     this.waterTexture = new CGFtexture(this, "images/waterTex.jpg");
     this.waterMap = new CGFtexture(this, "images/waterMap.jpg");
 
+    // Appearances
+    // Grass Appearance
     this.grassAppearance = new CGFappearance(this);
     this.grassAppearance.setTexture(this.grassTexture);
     this.grassAppearance.setTextureWrap('REPEAT', 'REPEAT');

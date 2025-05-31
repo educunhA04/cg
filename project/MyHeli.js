@@ -21,7 +21,7 @@ export class MyHeli extends CGFobject {
     this.mainRotor = new MyCylinder(scene, 10, 4);
     this.mainRotorBlade = new MyCube(scene);
 
-    // In the constructor, replace the tail rotor components with:
+    // Tail rotor components 
     this.tailRotorHub = new MyCylinder(scene, 6, 2);
     this.tailRotorBlade = new MyCube(scene);
 
@@ -77,6 +77,10 @@ export class MyHeli extends CGFobject {
     
     // Water drop system
     this.waterDrops = [];
+    this.isDripping = false;
+    this.dripInterval = null;
+    this.dripDuration = 5000;
+
 
     // Tilt 
     this.tiltAngle = 0;             // Current tilt (pitch) angle
@@ -89,7 +93,7 @@ export class MyHeli extends CGFobject {
     this.initMaterials();
   }
 
-  // Enhanced update method with improved bucket logic
+  // Update method with bucket logic
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000;
 
@@ -301,9 +305,13 @@ export class MyHeli extends CGFobject {
 
 
     this.lastKeyOPressed = this.scene.activeKeys['KeyO'] || false;
+    if (this.bucketFull && !this.isDripping && Math.random() < 0.01) {
+        // Occasional drips when bucket is full but not actively dripping
+        this.createDrip();
+    }
 
     for (let i = this.waterDrops.length - 1; i >= 0; i--) {
-        this.waterDrops[i].update(deltaTime);
+        this.waterDrops[i].update(deltaTime * 1000); // Convertendo para milissegundos
         if (!this.waterDrops[i].isActive()) {
             this.waterDrops.splice(i, 1);
         }
@@ -397,11 +405,11 @@ export class MyHeli extends CGFobject {
 
   // landing logic with intelligent destination selection
   land() {
-      if (!this.bucketFull && !this.isOverLake) {
+      if (!this.bucketFull && !this.isOverLake && !this.isonHelipad && !this.isOnLake) {
           this.flyToHelipad();
           this.isLanding = true;
       }
-      else if (this.isOverLake && !this.bucketFull) {
+      else if (this.isOverLake && !this.bucketFull && !this.isonHelipad && !this.isOnLake) {
           this.flyToFillBucket();
           this.isLanding = true;
       }
@@ -488,29 +496,62 @@ export class MyHeli extends CGFobject {
   }
 
   // Water drop logic
+  createDrip() {
+      if (!this.bucketFull) return;
+      
+      const numDrops = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < numDrops; i++) {
+          const offsetX = (Math.random() - 0.5) * 0.8; // spread
+          const offsetZ = (Math.random() - 0.5) * 0.8;
+          
+          const drop = new MyWaterDrop(
+              this.scene,
+              this.position[0] + offsetX,
+              this.position[1] - 2 - (1 - this.bucketHeight) * 5,
+              this.position[2] + offsetZ
+          );
+          
+          this.waterDrops.push(drop);
+      }
+  }
+
   dropWater() {
-    if (!this.bucketFull) return;
-    
-    // Empty bucket
-    this.bucketFull = false;
-    
-    // Create water drops
-    const numDrops = 15;
-    const spread = 3.0;
-    
-    for (let i = 0; i < numDrops; i++) {
-        const offsetX = (Math.random() - 0.5) * spread;
-        const offsetZ = (Math.random() - 0.5) * spread;
-        
-        const drop = new MyWaterDrop(
-            this.scene,
-            this.position[0] + offsetX,
-            this.position[1] - 2,
-            this.position[2] + offsetZ
-        );
-        
-        this.waterDrops.push(drop);
-    }
+      if (!this.bucketFull) return;
+      
+      // Start dripping for 5 seconds
+      this.isDripping = true;
+      
+      // Initial burst of drops
+      const numDrops = 10 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < numDrops; i++) {
+          const offsetX = (Math.random() - 0.5) * 2;
+          const offsetZ = (Math.random() - 0.5) * 2;
+          
+          const drop = new MyWaterDrop(
+              this.scene,
+              this.position[0] + offsetX,
+              this.position[1] - 2 - (1 - this.bucketHeight) * 5,
+              this.position[2] + offsetZ
+          );
+          
+          this.waterDrops.push(drop);
+      }
+      
+      // Set up interval for continuous dripping
+      if (this.dripInterval) clearInterval(this.dripInterval);
+      this.dripInterval = setInterval(() => {
+          this.createDrip();
+      }, 200); // Create a drip every 200ms
+      
+      // Stop after 5 seconds
+      setTimeout(() => {
+          this.isDripping = false;
+          this.bucketFull = false;
+          if (this.dripInterval) {
+              clearInterval(this.dripInterval);
+              this.dripInterval = null;
+          }
+      }, this.dripDuration);
   }
 
   initTextures() {
@@ -741,11 +782,12 @@ export class MyHeli extends CGFobject {
         s.popMatrix();
       }
 
+      s.popMatrix();  
+      
       // Water drops display
       for (let drop of this.waterDrops) {
           drop.display();
       }
-    
-      s.popMatrix();    
+      
   }
 }

@@ -1,60 +1,56 @@
+// MyWaterDrop.js
 import { CGFobject, CGFappearance } from '../lib/CGF.js';
 import { MyCube } from './MyCube.js';
 
 export class MyWaterDrop extends CGFobject {
-    constructor(scene, startX, startY, startZ) {
+    constructor(scene, x, y, z) {
         super(scene);
         this.scene = scene;
+        this.x = x;
+        this.y = y;
+        this.z = z;
         
-        // Position
-        this.x = startX;
-        this.y = startY;
-        this.z = startZ;
+        // Simple cube as water drop
+        this.cube = new MyCube(scene);
         
-        // Animation
-        this.fallSpeed = 0.15;
-        this.lifeTime = 4000; // 4 seconds
+        // Simple blue material
+        this.material = new CGFappearance(scene);
+        this.material.setAmbient(0.2, 0.4, 0.8, 1);
+        this.material.setDiffuse(0.3, 0.6, 1.0, 1);
+        this.material.setSpecular(0.8, 0.9, 1.0, 1);
+        this.material.setShininess(50);
+        
+        // Animation properties
+        this.speed = 0.1 + Math.random() * 0.05;
+        this.lifetime = 2000 + Math.random() * 1000; // 2-3 seconds
         this.age = 0;
         this.active = true;
-        
-        // Visual
-        this.cube = new MyCube(scene);
-        this.scale = 0.3 + Math.random() * 0.2; // Random size
-        
-        // Material
-        this.waterMaterial = new CGFappearance(scene);
-        this.waterMaterial.setAmbient(0.2, 0.4, 0.8, 0.9);
-        this.waterMaterial.setDiffuse(0.3, 0.6, 1.0, 0.9);
-        this.waterMaterial.setSpecular(0.8, 0.9, 1.0, 0.9);
-        this.waterMaterial.setShininess(50);
     }
-    
+        
     update(deltaTime) {
         if (!this.active) return;
         
-        // Fall down
-        this.y -= this.fallSpeed * deltaTime * 0.1;
+        // deltaTime está em milissegundos, convertemos para segundos para a física
+        const deltaSeconds = deltaTime / 1000;
         
-        // Age the drop
+        // Ajuste a velocidade conforme necessário
+        this.y -= this.speed * deltaSeconds * 5; // Multiplicador para tornar a queda mais visível
+        
         this.age += deltaTime;
         
-        // Deactivate when too old or hits ground
-        if (this.age >= this.lifeTime || this.y <= 0) {
+        if (this.age >= this.lifetime || this.y <= 0) {
             this.active = false;
         }
     }
-    
     display() {
         if (!this.active) return;
         
-        const s = this.scene;
-        
-        s.pushMatrix();
-        s.translate(this.x, this.y, this.z);
-        s.scale(this.scale, this.scale, this.scale);
-        this.waterMaterial.apply();
+        this.scene.pushMatrix();
+        this.scene.translate(this.x, this.y, this.z);
+        this.scene.scale(0.2, 0.2, 0.2); // Small cube
+        this.material.apply();
         this.cube.display();
-        s.popMatrix();
+        this.scene.popMatrix();
     }
     
     isActive() {

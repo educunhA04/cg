@@ -11,26 +11,34 @@ uniform vec4 uBuildingColor;
 uniform sampler2D uSampler2;
 
 void main() {
-    // Sample brick pattern again for additional detail
+    // Sample brick pattern
     vec4 brickPattern = texture2D(uSampler2, vTextureCoord);
     
-    // Use the building's original color as base
-    vec3 baseColor = uBuildingColor.rgb;
+    // Use the building's original color as base - but DARKER
+    vec3 baseColor = uBuildingColor.rgb * 0.7; // Start much darker
     
-    // Add subtle shading variation based on brick depth
-    float brickShading = 0.9 + (vBrickDepth - 0.5) * 0.2; // Subtle variation
+    // INVERT the brick logic - darker texture areas = bricks, lighter = mortar
+    float brickMask = 1.0 - brickPattern.r; // Invert texture
     
-    // Apply brick pattern for mortar lines (darker areas)
-    float mortarMask = smoothstep(0.3, 0.5, brickPattern.r); // Creates mortar lines
-    vec3 mortarColor = baseColor * 0.85; // Slightly darker for mortar
+    // Create horizontal mortar pattern
+    float horizontalMortar = sin(vTextureCoord.y * 3.14159 * 4.0);
+    horizontalMortar = 1.0 - smoothstep(-0.2, 0.2, horizontalMortar); // Invert
     
-    // Blend between brick and mortar color
-    vec3 finalColor = mix(mortarColor, baseColor * brickShading, mortarMask);
+    // Combine masks - darker areas are bricks
+    float finalBrickMask = brickMask * horizontalMortar;
     
-    // Simple lighting based on normal (to enhance the relief effect)
-    vec3 lightDir = normalize(vec3(0.5, 1.0, 0.8)); // Soft directional light
-    float lighting = 0.7 + 0.3 * max(0.0, dot(normalize(vNormal), lightDir));
+    // DARKER brick and mortar colors
+    vec3 brickColor = baseColor * 0.9;  // Slightly darker bricks
+    vec3 mortarColor = baseColor * 0.5; // Much darker mortar
     
+    // Mix between dark mortar and slightly less dark bricks
+    vec3 finalColor = mix(mortarColor, brickColor, finalBrickMask);
+    
+    // MINIMAL lighting - don't add brightness, just subtle variation
+    vec3 lightDir = normalize(vec3(0.5, 1.0, 0.8));
+    float lighting = 0.8 + 0.2 * max(0.0, dot(normalize(vNormal), lightDir));
+    
+    // Apply lighting conservatively
     finalColor *= lighting;
     
     gl_FragColor = vec4(finalColor, uBuildingColor.a);

@@ -20,20 +20,16 @@ void main() {
     
     // Use the red channel for depth displacement
     float brickDepth = brickInfo.r;
-    vBrickDepth = brickDepth; // Pass to fragment shader for lighting
+    vBrickDepth = brickDepth; // Pass to fragment shader
     
-    // Convert to displacement (bricks should stick out from mortar)
-    float displacement = (brickDepth - 0.5) * 0.08; // Subtle brick relief
+    // MINIMAL displacement to avoid lighting artifacts
+    float displacement = (brickDepth - 0.5) * 0.03; // Very subtle
     
-    // Apply displacement along the normal direction
+    // Apply minimal displacement along the normal direction
     vec3 displacedPos = aVertexPosition + aVertexNormal * displacement;
     
-    // Calculate modified normal based on brick pattern for better lighting
+    // Keep normals mostly unchanged to avoid brightness issues
     vec3 modifiedNormal = aVertexNormal;
-    
-    // Simple normal perturbation based on brick pattern
-    float normalOffset = (brickDepth - 0.5) * 0.3;
-    modifiedNormal = normalize(aVertexNormal + normalOffset * 0.1);
     
     // Calculate world position and normal for fragment shader
     vWorldPos = (uMVMatrix * vec4(displacedPos, 1.0)).xyz;

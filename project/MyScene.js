@@ -8,7 +8,6 @@ import { MyHeli } from './MyHeli.js';
 import { MyFire } from './MyFire.js';
 import { MyLake } from './MyLake.js';
 
-
 /**
  * MyScene
  * @constructor
@@ -18,7 +17,6 @@ export class MyScene extends CGFscene {
     super();
     window.myScene = this;
     this.speedFactor = 1.0; // Valor padrão
-
   }
 
   init(application) {
@@ -28,6 +26,7 @@ export class MyScene extends CGFscene {
     this.initCameras();
     this.initLights();
     this.scaleFactor = 3.0;
+    
     // Background color
     this.gl.clearColor(0, 0, 0, 1.0);
     this.gl.clearDepth(100.0);
@@ -67,9 +66,9 @@ export class MyScene extends CGFscene {
     // Lake
     this.lake = new MyLake(this, this.waterTexture, this.waterMap);
     
-    // Initialize numTrees before forest creation
-    this.numTrees = 50;     
-    this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Forest
+    // Initialize forest with proper timing
+    this.numTrees = 50;
+    this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
     
     this.building = new MyBuilding(
       this,
@@ -116,29 +115,48 @@ export class MyScene extends CGFscene {
     this.helipadPosition = this.building.getHelipadPosition();
     this.helipadPosition.y *= this.scaleFactor;
     
-    // Update Forest
+    // Update Forest - FIXED
     this.updateForest = () => {
-        this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees); // Create a forest with 5 rows, 4 columns, covering 40x30 area
-        this.generateFires(); // Regenerate fires when forest changes
+        console.log("Updating forest...");
+        this.forest = new MyForest(this, 5, 4, 40, 30, this.numTrees);
+        
+        // Clear existing fires and regenerate after short delay
+        this.fires = [];
+        setTimeout(() => {
+            console.log("Regenerating fires after forest update...");
+            this.generateFires();
+        }, 200);
     };
   
     // Helicopter
     this.heli = new MyHeli(this, this.helipadPosition);
     this.heli.speedFactor = () => this.speedFactor;
 
-    // Fire - Initialize fires array and parameters
+    // Fire - Initialize fires array and parameters - FIXED
     this.fires = [];
-    this.fireIntensity = 2.0; // INCREASED from 1.2 to see more fires
+    this.fireIntensity = 2.0;
 
-    // Add a small delay to ensure forest is fully initialized
+    // Give forest time to initialize, then generate fires - INCREASED TIMEOUT
     setTimeout(() => {
+        console.log("Initializing fires after forest creation...");
         this.generateFires();
-    }, 100);
+    }, 300);
 
-    // Update fire intensity method
+    // Update fire intensity method - FIXED
     this.updateFireIntensity = () => {
         console.log(`Updating fire intensity to ${this.fireIntensity}`);
-        this.generateFires(); // Regenerate fires with new intensity
+        // Don't regenerate fires, just update existing ones
+        if (this.fires && this.fires.length > 0) {
+            this.fires.forEach((fireObj, index) => {
+                if (fireObj && fireObj.fire) {
+                    fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
+                    console.log(`Updated fire ${index} intensity to ${fireObj.intensity * this.fireIntensity}`);
+                }
+            });
+        } else {
+            // If no fires exist, generate them
+            this.generateFires();
+        }
     };
 
     this.views(); // Set elements to be displayed
@@ -146,9 +164,10 @@ export class MyScene extends CGFscene {
     this.init_keys(); // keyboard listeners
   }
 
+  // COMPLETELY REWRITTEN FIRE GENERATION METHOD
   generateFires() {
     console.log("=== GENERATING FIRES ===");
-    this.fires = [];
+    this.fires = []; // Clear existing fires
     
     // Debug: Check if forest exists
     if (!this.forest) {
@@ -156,95 +175,201 @@ export class MyScene extends CGFscene {
         return;
     }
     
-    // Debug: Check forest structure
     console.log("Forest object:", this.forest);
-    console.log("Forest trees property:", this.forest.trees);
+    console.log("Forest trees array:", this.forest.trees);
+    console.log("Number of trees in forest:", this.forest.trees ? this.forest.trees.length : 'undefined');
     
-    // Try different possible tree array structures
+    // Extract tree positions - simplified and more robust
     let treePositions = [];
     
-    if (this.forest.trees && Array.isArray(this.forest.trees)) {
-        // If trees is direct array
-        treePositions = this.forest.trees.map(treeObj => ({
-            x: treeObj.x || treeObj.position?.x || 0,
-            z: treeObj.z || treeObj.position?.z || 0
-        }));
-    } else if (this.forest.treePositions && Array.isArray(this.forest.treePositions)) {
-        // Alternative property name
-        treePositions = this.forest.treePositions.map(pos => ({
-            x: pos.x,
-            z: pos.z
-        }));
-    } else if (this.forest.treeArray && Array.isArray(this.forest.treeArray)) {
-        // Another possible property name
-        treePositions = this.forest.treeArray.map(treeObj => ({
-            x: treeObj.x || treeObj.position?.x || 0,
-            z: treeObj.z || treeObj.position?.z || 0
-        }));
-    } else {
-        // Fallback: Generate positions based on forest parameters
-        console.warn("Could not find tree positions, generating based on forest grid");
-        const rows = 5, cols = 4;
-        const areaWidth = 40, areaDepth = 30;
+    if (this.forest.trees && Array.isArray(this.forest.trees) && this.forest.trees.length > 0) {
+        console.log("Extracting positions from forest.trees array");
+        treePositions = this.forest.trees.map((treeObj, index) => {
+            const pos = {
+                x: treeObj.x || 0,
+                z: treeObj.z || 0
+            };
+            if (index < 10) { // Log first 10 trees for debugging
+                console.log(`Tree ${index}: x=${pos.x.toFixed(2)}, z=${pos.z.toFixed(2)}`);
+            }
+            return pos;
+        });
         
-        for (let i = 0; i < this.numTrees; i++) {
+        // Check for duplicate positions
+        const uniquePositions = new Set();
+        let duplicateCount = 0;
+        treePositions.forEach(pos => {
+            const key = `${pos.x.toFixed(1)},${pos.z.toFixed(1)}`;
+            if (uniquePositions.has(key)) {
+                duplicateCount++;
+            } else {
+                uniquePositions.add(key);
+            }
+        });
+        
+        console.log(`Unique tree positions: ${uniquePositions.size} out of ${treePositions.length}`);
+        if (duplicateCount > 0) {
+            console.warn(`Found ${duplicateCount} trees with duplicate positions!`);
+        }
+        
+    } else {
+        // Fallback: Generate positions based on forest parameters if trees array is empty
+        console.warn("Forest.trees array is empty or invalid, generating fallback positions");
+        const areaWidth = 40, areaDepth = 30;
+        const numTrees = this.numTrees || 50;
+        
+        for (let i = 0; i < numTrees; i++) {
             treePositions.push({
                 x: (Math.random() - 0.5) * areaWidth,
                 z: (Math.random() - 0.5) * areaDepth
             });
         }
+        console.log("Generated fallback tree positions:", treePositions.length);
     }
     
-    console.log(`Found ${treePositions.length} tree positions:`, treePositions.slice(0, 5));
+    console.log(`Total tree positions found: ${treePositions.length}`);
     
     if (treePositions.length === 0) {
-        console.error("No trees found, no fires generated");
+        console.error("No trees found, cannot generate fires");
         return;
     }
     
-    // Calculate how many trees should have fires based on intensity
-    const firePercentage = Math.min(0.3 * this.fireIntensity, 0.9); // Increased base percentage
-    this.numFires = Math.max(2, Math.floor(treePositions.length * firePercentage)); // At least 2 fires
+    // Calculate number of fires based on intensity and tree count
+    // Intensity 1.0 = ~20% of trees, Intensity 2.0 = ~40% of trees, etc.
+    const baseFirePercentage = 0.20; // Base 20% of trees (increased from 15%)
+    const intensityMultiplier = this.fireIntensity || 1.0;
+    const firePercentage = Math.min(baseFirePercentage * intensityMultiplier, 0.8); // Max 80% of trees
     
-    console.log(`Fire intensity: ${this.fireIntensity}`);
-    console.log(`Fire percentage: ${(firePercentage*100).toFixed(1)}%`);
-    console.log(`Placing ${this.numFires} fires from ${treePositions.length} trees`);
+    this.numFires = Math.max(3, Math.floor(treePositions.length * firePercentage)); // Minimum 3 fires
     
-    // Randomly select trees to catch fire
-    const shuffledTrees = [...treePositions].sort(() => Math.random() - 0.5);
+    console.log(`Fire intensity: ${intensityMultiplier}`);
+    console.log(`Fire percentage: ${(firePercentage * 100).toFixed(1)}%`);
+    console.log(`Number of fires to create: ${this.numFires} out of ${treePositions.length} trees`);
     
-    for (let i = 0; i < this.numFires; i++) {
-        const treePos = shuffledTrees[i];
+    // Randomly select trees for fires - ENSURE DIFFERENT POSITIONS
+    const shuffledIndices = Array.from({length: treePositions.length}, (_, i) => i)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, this.numFires);
+    
+    console.log("Selected tree indices for fires:", shuffledIndices);
+    
+    // Create fires at selected positions with enhanced spacing
+    for (let i = 0; i < shuffledIndices.length; i++) {
+        const treeIndex = shuffledIndices[i];
+        const treePos = treePositions[treeIndex];
         
-        // Place fire directly at tree position with small random offset
-        const position = {
-            x: treePos.x + (Math.random() - 0.5) * 1.0,
-            z: treePos.z + (Math.random() - 0.5) * 1.0
+        // LARGER random offset from tree position to ensure separation
+        const firePosition = {
+            x: treePos.x + (Math.random() - 0.5) * 3.0, // Increased offset for better separation
+            z: treePos.z + (Math.random() - 0.5) * 3.0
         };
         
-        // Create fire with intensity-based properties
-        const fireIntensityVariation = this.fireIntensity * (0.8 + Math.random() * 0.4);
-        const scale = 0.8 + Math.random() * 0.4; // Slightly larger variation
+        // Ensure minimum distance between fires
+        let validPosition = false;
+        let attempts = 0;
+        while (!validPosition && attempts < 20) {
+            validPosition = true;
+            for (let existingFire of this.fires) {
+                const dx = firePosition.x - existingFire.position.x;
+                const dz = firePosition.z - existingFire.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                if (distance < 4.0) { // Minimum 4 units apart (increased from 3)
+                    firePosition.x = treePos.x + (Math.random() - 0.5) * 5.0;
+                    firePosition.z = treePos.z + (Math.random() - 0.5) * 5.0;
+                    validPosition = false;
+                    break;
+                }
+            }
+            attempts++;
+        }
         
-        const fireObj = {
-            fire: new MyFire(this, fireIntensityVariation),
-            position: position,
-            scale: scale,
-            intensity: fireIntensityVariation
-        };
+        // Fire intensity variation
+        const fireIntensityVariation = intensityMultiplier * (0.8 + Math.random() * 0.4); // 0.8-1.2x intensity
+        const fireScale = 0.8 + Math.random() * 0.6; // 0.8-1.4 scale variation
         
-        this.fires.push(fireObj);
-        
-        console.log(`Fire ${i + 1} created at (${position.x.toFixed(1)}, ${position.z.toFixed(1)}) with intensity ${fireIntensityVariation.toFixed(2)}`);
+        try {
+            const fireObj = {
+                fire: new MyFire(this, fireIntensityVariation),
+                position: firePosition,
+                scale: fireScale,
+                intensity: fireIntensityVariation,
+                treeIndex: treeIndex,
+                id: i // Add unique ID for debugging
+            };
+            
+            this.fires.push(fireObj);
+            
+            console.log(`Fire ${i + 1}/${this.numFires} created:`);
+            console.log(`  - ID: ${fireObj.id}`);
+            console.log(`  - Position: (${firePosition.x.toFixed(2)}, ${firePosition.z.toFixed(2)})`);
+            console.log(`  - Tree Position: (${treePos.x.toFixed(2)}, ${treePos.z.toFixed(2)})`);
+            console.log(`  - Intensity: ${fireIntensityVariation.toFixed(2)}`);
+            console.log(`  - Scale: ${fireScale.toFixed(2)}`);
+            console.log(`  - Tree index: ${treeIndex}`);
+            
+        } catch (error) {
+            console.error(`Failed to create fire ${i + 1}:`, error);
+        }
     }
     
     console.log(`=== SUCCESSFULLY CREATED ${this.fires.length} FIRES ===`);
+    
+    // Enhanced verification
+    console.log("Final fires array positions:");
+    this.fires.forEach((f, i) => {
+        console.log(`  Fire ${i}: (${f.position.x.toFixed(2)}, ${f.position.z.toFixed(2)})`);
+    });
+    
+    // Calculate distances between fires to verify separation
+    for (let i = 0; i < this.fires.length; i++) {
+        for (let j = i + 1; j < this.fires.length; j++) {
+            const fire1 = this.fires[i];
+            const fire2 = this.fires[j];
+            const dx = fire1.position.x - fire2.position.x;
+            const dz = fire1.position.z - fire2.position.z;
+            const distance = Math.sqrt(dx * dx + dz * dz);
+            
+            if (distance < 2.0) {
+                console.warn(`Fires ${i} and ${j} are close: ${distance.toFixed(2)} units apart`);
+            }
+        }
+    }
   }
 
   // Add method to manually regenerate fires for testing
   regenerateFiresManually() {
     console.log("Manually regenerating fires...");
     this.generateFires();
+  }
+
+  // Add this method to manually test fire positions
+  // Call this from browser console: myScene.testFirePositions()
+  testFirePositions() {
+    console.log("=== FIRE POSITION TEST ===");
+    if (!this.fires || this.fires.length === 0) {
+        console.log("No fires found. Generating fires...");
+        this.generateFires();
+    }
+    
+    console.log(`Total fires: ${this.fires.length}`);
+    this.fires.forEach((fire, i) => {
+        console.log(`Fire ${i}: Position (${fire.position.x.toFixed(2)}, ${fire.position.z.toFixed(2)}), Scale: ${fire.scale.toFixed(2)}`);
+    });
+    
+    // Calculate distances between fires
+    for (let i = 0; i < this.fires.length; i++) {
+        for (let j = i + 1; j < this.fires.length; j++) {
+            const fire1 = this.fires[i];
+            const fire2 = this.fires[j];
+            const dx = fire1.position.x - fire2.position.x;
+            const dz = fire1.position.z - fire2.position.z;
+            const distance = Math.sqrt(dx * dx + dz * dz);
+            
+            if (distance < 1.0) {
+                console.warn(`Fires ${i} and ${j} are very close: ${distance.toFixed(2)} units apart`);
+            }
+        }
+    }
   }
 
   init_keys() {
@@ -303,8 +428,8 @@ export class MyScene extends CGFscene {
       this.lake.update(deltaTime);
     }
 
-    // Update fire animation
-    if (this.showFire && this.fires) {
+    // Update fire animation - ENHANCED
+    if (this.showFire && this.fires && this.fires.length > 0) {
       for (let fireObj of this.fires) {
         if (fireObj && fireObj.fire) {  // Safety check
           fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
@@ -415,7 +540,7 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
-    // Fires (positioned at tree locations) - IMPROVED DEBUGGING
+    // Fires (positioned at tree locations) - COMPLETELY ENHANCED
     if (this.showFire && this.fires && this.fires.length > 0) {
       // Debug every 60 frames (about once per second at 60fps)
       if (!this.fireDebugCounter) this.fireDebugCounter = 0;
@@ -423,22 +548,51 @@ export class MyScene extends CGFscene {
       
       if (this.fireDebugCounter % 60 === 0) {
         console.log(`Displaying ${this.fires.length} fires at frame ${this.fireDebugCounter}`);
+        console.log("Fire positions:", this.fires.map(f => `(${f.position.x.toFixed(1)}, ${f.position.z.toFixed(1)})`));
       }
+      
+      // Store current OpenGL state
+      const currentBlendEnabled = this.gl.isEnabled(this.gl.BLEND);
+      const currentDepthMask = this.gl.getParameter(this.gl.DEPTH_WRITEMASK);
+      
+      // Store the current matrix state
+      this.pushMatrix();
+      
+      // Apply the same base transformations as the forest
+      this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
+      this.translate(-10, -0.5, -20);
       
       for (let i = 0; i < this.fires.length; i++) {
         const fireObj = this.fires[i];
         if (fireObj && fireObj.fire) {
+          // Individual matrix for each fire
           this.pushMatrix();
-          this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
-          this.translate(-10, -0.5, -20); // Same base position as forest
+          
+          // Position the fire
           this.translate(fireObj.position.x, 0, fireObj.position.z);
+          
+          // Apply fire-specific scaling
           this.scale(fireObj.scale, fireObj.scale, fireObj.scale);
+          
+          // Optional: Add slight rotation for variety
+          this.rotate(fireObj.id * 0.3, 0, 1, 0);
+          
+          // Display the fire
           fireObj.fire.display();
+          
           this.popMatrix();
+          
+          // Debug for first few fires
+          if (i < 3 && this.fireDebugCounter % 60 === 0) {
+            console.log(`Fire ${i} rendered at world position: (${fireObj.position.x.toFixed(2)}, ${fireObj.position.z.toFixed(2)})`);
+          }
         } else {
           console.warn(`Fire ${i} is null or invalid:`, fireObj);
         }
       }
+      
+      this.popMatrix();
+      
     } else {
       if (this.showFire) {
         // Only log this occasionally to avoid spam
@@ -451,6 +605,12 @@ export class MyScene extends CGFscene {
             firesArray: this.fires,
             firesLength: this.fires ? this.fires.length : 'null'
           });
+          
+          // Try to regenerate fires if they're missing
+          if (!this.fires || this.fires.length === 0) {
+            console.log("Attempting to regenerate missing fires...");
+            this.generateFires();
+          }
         }
       }
     }

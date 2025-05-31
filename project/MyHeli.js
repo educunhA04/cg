@@ -165,12 +165,15 @@ export class MyHeli extends CGFobject {
         this.altitude = this.targetAltitude;
         this.isTakingOff = false;
         this.isLanding = false;
-        this.isOnGround = this.altitude === 0;
+        // Check if we're at the initial position (helipad) height
+        this.isOnGround = Math.abs(this.altitude - this.initPosition[1]) < 0.1;
         
         // Force tilt to zero when landing is complete
         if (this.isOnGround) {
           this.tiltAngle = 0;
           this.velocity = [0, 0, 0]; // Stop movement
+          // Set target to 0, but let the rotor speed interpolate naturally
+          this.targetRotorSpeed = 0;
         }
       }
       

@@ -62,6 +62,14 @@ export class MyHeli extends CGFobject {
     this.hoverAmplitude = 0.1;  // Small vertical movement range
     this.hoverSpeed = 0.5;      // Speed of hover oscillation
 
+    // Bucket state system
+    this.lakePosition = { x: 0, y: 0.1, z: 55 };
+    this.lakeRadius = 25;
+    this.isOverLake = false;
+    this.isFillingBucket = false;
+    this.fillStartTime = 0;
+    this.bucketFull = false;
+
     
     // Initialize textures  
     this.initTextures();
@@ -232,6 +240,9 @@ export class MyHeli extends CGFobject {
       this.velocity[0] *= 0.98;
       this.velocity[2] *= 0.98;
     }
+
+    // Update bucket behavior
+    this.updateBucketBehavior(deltaTime);
   }
 
   // Turns the helicopter by a specified angle (in radians)
@@ -328,7 +339,22 @@ export class MyHeli extends CGFobject {
    * - Automatically retracts bucket
    */
   land() {
-    this.flyToHelipad();
+    if (!this.isOverLake && !this.bucketFull) {
+      this.flyToHelipad();
+    }
+    else if (this.isOverLake && !this.bucketFull) {
+      this.flyToFillBucket();
+    }
+     
+  }
+  flyToFillBucket() {
+    if (!this.isOnGround && !this.isLanding) {
+      this.isLanding = true;
+      this.targetAltitude = this.lakePosition.y + 2; // Hover above water
+      this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z]; // Fly to lake position
+      this.speed *= 0.5; // Reduce speed for landing
+      this.bucketDeployed = true; // Ensure bucket is deployed
+    }
   }
 
   flyToHelipad() {
@@ -366,6 +392,62 @@ export class MyHeli extends CGFobject {
       this.bucketDeployed = false;
       this.bucketHeight = 0;
   }
+
+  // Bucket state system methods
+  checkIfOverLake() {
+    const distanceToLake = Math.sqrt(
+      Math.pow(this.position[0] - this.lakePosition.x, 2) +
+      Math.pow(this.position[2] - this.lakePosition.z, 2)
+    );
+    this.isOverLake = distanceToLake <= this.lakeRadius;
+    return this.isOverLake;
+  }
+
+  updateBucketBehavior(deltaTime) {
+      this.checkIfOverLake();
+      
+      // State 1: At helipad - start rotors and takeoff
+      if (this.isOnGround && this.checkAtHelipad() && this.isTakingOff) {
+          this.targetRotorSpeed = 1;
+      }
+      
+      // State 2: Landing on lake - descend to water
+      if (this.isLanding && this.isOverLake) {
+          this.bucketDeployed = true;
+          
+          // Se estiver perto o suficiente da água, considera que o balde tocou
+          if (this.altitude <= this.lakePosition.y + 2) {
+              this.isLanding = false;
+              this.isOnGround = true;
+              this.targetRotorSpeed = 0;
+          }
+      }
+      
+      // State 3: Filling bucket - ascend when full
+      if (this.isFillingBucket) {
+          const fillDuration = Date.now() - this.fillStartTime;
+          
+          if (fillDuration > 3000) { // 3 seconds to fill
+              this.bucketFull = true;
+              this.isFillingBucket = false;
+              this.targetAltitude = this.cruiseAltitude;
+              
+              // Ascend vertically to cruise altitude
+              if (this.altitude < this.cruiseAltitude) {
+                  this.altitude += 0.3;
+              }
+          }
+      }
+  }
+
+  checkAtHelipad() {
+    const distance = Math.sqrt(
+      Math.pow(this.position[0] - this.initPosition[0], 2) +
+      Math.pow(this.position[2] - this.initPosition[2], 2)
+    );
+    return distance <= 3;
+  }
+
   initTextures() {
     // Load high-resolution textures
     this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');

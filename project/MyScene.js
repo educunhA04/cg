@@ -45,6 +45,9 @@ export class MyScene extends CGFscene {
     this.leavesTexture = new CGFtexture(this, "images/folhas.png");
     this.trunkTexture = new CGFtexture(this, "images/tronco.png");
 
+    // Wall texture for brick effect
+    this.wallMapTexture = new CGFtexture(this, "images/wallMap.png");
+
     // Water textures for lake
     this.waterTexture = new CGFtexture(this, "images/waterTex.jpg");
     this.waterMap = new CGFtexture(this, "images/waterMap.jpg");
@@ -79,6 +82,7 @@ export class MyScene extends CGFscene {
       this.doorTexture,      // door texture 
       this.signTexture,      // "BOMBEIROS" sign texture
       this.helipadTexture,   // helipad "H" texture
+      this.wallMapTexture,   // wall brick texture
       [0.98, 0.5, 0.45, 1.0] // building wall color
     );
 
@@ -103,6 +107,7 @@ export class MyScene extends CGFscene {
         this.doorTexture,
         this.signTexture,
         this.helipadTexture,
+        this.wallMapTexture,
         [0.98, 0.5, 0.45, 1.0]
       );
 

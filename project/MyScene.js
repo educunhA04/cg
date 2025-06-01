@@ -121,6 +121,9 @@ export class MyScene extends CGFscene {
       this.helipadPosition.y *= this.scaleFactor;
       this.heli = new MyHeli(this, this.helipadPosition);
       this.heli.speedFactor = () => this.speedFactor;
+      
+      // Connect helicopter to fire fighting system
+      this.heli.setFiresArray(this.fires);
     };
 
     this.helipadPosition = this.building.getHelipadPosition();
@@ -136,6 +139,10 @@ export class MyScene extends CGFscene {
         setTimeout(() => {
             console.log("Regenerating fires after forest update...");
             this.generateFires();
+            // Reconnect helicopter to updated fires
+            if (this.heli) {
+                this.heli.setFiresArray(this.fires);
+            }
         }, 200);
     };
   
@@ -143,14 +150,17 @@ export class MyScene extends CGFscene {
     this.heli = new MyHeli(this, this.helipadPosition);
     this.heli.speedFactor = () => this.speedFactor;
 
-    // Fire - Initialize fires array and parameters - FIXED
+    // Fire - Initialize fires array and parameters - ENHANCED FOR FIRE FIGHTING
     this.fires = [];
     this.fireIntensity = 2.0;
+    this.extinguishedFires = []; // Track extinguished fires for statistics
 
     // Give forest time to initialize, then generate fires - INCREASED TIMEOUT
     setTimeout(() => {
         console.log("Initializing fires after forest creation...");
         this.generateFires();
+        // Connect helicopter to fire fighting system
+        this.heli.setFiresArray(this.fires);
     }, 300);
 
     // Update fire intensity method - FIXED
@@ -175,7 +185,7 @@ export class MyScene extends CGFscene {
     this.init_keys(); // keyboard listeners
   }
 
-  // COMPLETELY REWRITTEN FIRE GENERATION METHOD
+  // COMPLETELY REWRITTEN FIRE GENERATION METHOD WITH FIRE FIGHTING SUPPORT
   generateFires() {
     console.log("=== GENERATING FIRES ===");
     this.fires = []; // Clear existing fires
@@ -305,7 +315,8 @@ export class MyScene extends CGFscene {
                 scale: fireScale,
                 intensity: fireIntensityVariation,
                 treeIndex: treeIndex,
-                id: i // Add unique ID for debugging
+                id: i, // Add unique ID for debugging
+                originalPosition: { ...firePosition } // Store original position for respawn
             };
             
             this.fires.push(fireObj);
@@ -347,10 +358,84 @@ export class MyScene extends CGFscene {
     }
   }
 
+  // Enhanced fire management - remove extinguished fires
+  updateFires(deltaTime) {
+    if (!this.fires || this.fires.length === 0) return;
+
+    // Update all fires
+    for (let fireObj of this.fires) {
+      if (fireObj && fireObj.fire) {
+        fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
+        fireObj.fire.update(deltaTime);
+      }
+    }
+
+    // Remove completely extinguished fires
+    const activeFires = [];
+    const extinguishedCount = this.fires.length;
+    
+    for (let fireObj of this.fires) {
+      if (fireObj && fireObj.fire) {
+        if (fireObj.fire.canBeRemoved()) {
+          // Fire is completely extinguished and can be removed
+          console.log(`🔥❌ Removing extinguished fire ${fireObj.id}`);
+          this.extinguishedFires.push({
+            id: fireObj.id,
+            position: fireObj.position,
+            extinguishedTime: Date.now()
+          });
+        } else {
+          // Fire is still active or in extinguishing animation
+          activeFires.push(fireObj);
+        }
+      }
+    }
+
+    // Update fires array
+    this.fires = activeFires;
+
+    // Log fire fighting statistics
+    const newExtinguishedCount = extinguishedCount - this.fires.length;
+    if (newExtinguishedCount > 0) {
+      console.log(`🚁💧 Fire Fighting Statistics:`);
+      console.log(`  - Active fires: ${this.fires.length}`);
+      console.log(`  - Total extinguished: ${this.extinguishedFires.length}`);
+      console.log(`  - Just extinguished: ${newExtinguishedCount}`);
+      
+      // Check if all fires are extinguished
+      if (this.fires.length === 0) {
+        console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
+      }
+    }
+  }
+
+  // Method to respawn fires for testing (call from console: myScene.respawnFires())
+  respawnFires() {
+    console.log("🔥 Respawning all fires for testing...");
+    this.extinguishedFires = [];
+    this.generateFires();
+    if (this.heli) {
+      this.heli.setFiresArray(this.fires);
+    }
+  }
+
+  // Get fire fighting statistics
+  getFireFightingStats() {
+    return {
+      activeFires: this.fires.length,
+      extinguishedFires: this.extinguishedFires.length,
+      totalFires: this.fires.length + this.extinguishedFires.length,
+      completionPercentage: this.extinguishedFires.length / (this.fires.length + this.extinguishedFires.length) * 100
+    };
+  }
+
   // Add method to manually regenerate fires for testing
   regenerateFiresManually() {
     console.log("Manually regenerating fires...");
     this.generateFires();
+    if (this.heli) {
+      this.heli.setFiresArray(this.fires);
+    }
   }
 
   // Add this method to manually test fire positions
@@ -364,7 +449,7 @@ export class MyScene extends CGFscene {
     
     console.log(`Total fires: ${this.fires.length}`);
     this.fires.forEach((fire, i) => {
-        console.log(`Fire ${i}: Position (${fire.position.x.toFixed(2)}, ${fire.position.z.toFixed(2)}), Scale: ${fire.scale.toFixed(2)}`);
+        console.log(`Fire ${i}: Position (${fire.position.x.toFixed(2)}, ${fire.position.z.toFixed(2)}), Scale: ${fire.scale.toFixed(2)}, Extinguished: ${fire.fire.isExtinguished}`);
     });
     
     // Calculate distances between fires
@@ -456,14 +541,9 @@ export class MyScene extends CGFscene {
       this.building.update(deltaTime, helicopterState);
     }
 
-    // Update fire animation - ENHANCED
-    if (this.showFire && this.fires && this.fires.length > 0) {
-      for (let fireObj of this.fires) {
-        if (fireObj && fireObj.fire) {  // Safety check
-          fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
-          fireObj.fire.update(deltaTime);
-        }
-      }
+    // Enhanced fire animation with extinguishing system
+    if (this.showFire) {
+      this.updateFires(deltaTime);
     }
 
     if (this.showHeli && this.heli) {
@@ -481,6 +561,8 @@ export class MyScene extends CGFscene {
       
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();
+      
+      // Enhanced water dropping with fire detection
       if (this.activeKeys['KeyO']) this.heli.dropWater();
 
       // Pass deltaTime (in milliseconds) to helicopter
@@ -569,15 +651,16 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
 
-    // Fires (positioned at tree locations) - COMPLETELY ENHANCED
+    // Fires (positioned at tree locations) - ENHANCED WITH FIRE FIGHTING
     if (this.showFire && this.fires && this.fires.length > 0) {
       // Debug every 60 frames (about once per second at 60fps)
       if (!this.fireDebugCounter) this.fireDebugCounter = 0;
       this.fireDebugCounter++;
       
-      if (this.fireDebugCounter % 60 === 0) {
-        console.log(`Displaying ${this.fires.length} fires at frame ${this.fireDebugCounter}`);
-        console.log("Fire positions:", this.fires.map(f => `(${f.position.x.toFixed(1)}, ${f.position.z.toFixed(1)})`));
+      if (this.fireDebugCounter % 180 === 0) { // Every 3 seconds now
+        const activeFires = this.fires.filter(f => f && f.fire && !f.fire.isExtinguished).length;
+        const extinguishingFires = this.fires.filter(f => f && f.fire && f.fire.isExtinguished).length;
+        console.log(`🔥 Fire Status: ${activeFires} active, ${extinguishingFires} extinguishing, ${this.extinguishedFires.length} extinguished`);
       }
       
       // Store current OpenGL state
@@ -606,17 +689,10 @@ export class MyScene extends CGFscene {
           // Optional: Add slight rotation for variety
           this.rotate(fireObj.id * 0.3, 0, 1, 0);
           
-          // Display the fire
+          // Display the fire (includes extinguishing animations)
           fireObj.fire.display();
           
           this.popMatrix();
-          
-          // Debug for first few fires
-          if (i < 3 && this.fireDebugCounter % 60 === 0) {
-            console.log(`Fire ${i} rendered at world position: (${fireObj.position.x.toFixed(2)}, ${fireObj.position.z.toFixed(2)})`);
-          }
-        } else {
-          console.warn(`Fire ${i} is null or invalid:`, fireObj);
         }
       }
       
@@ -628,17 +704,17 @@ export class MyScene extends CGFscene {
         if (!this.noFiresLogCounter) this.noFiresLogCounter = 0;
         this.noFiresLogCounter++;
         
-        if (this.noFiresLogCounter % 120 === 0) { // Every 2 seconds
-          console.log("No fires to display:", {
-            showFire: this.showFire,
-            firesArray: this.fires,
-            firesLength: this.fires ? this.fires.length : 'null'
-          });
-          
-          // Try to regenerate fires if they're missing
+        if (this.noFiresLogCounter % 240 === 0) { // Every 4 seconds
           if (!this.fires || this.fires.length === 0) {
-            console.log("Attempting to regenerate missing fires...");
-            this.generateFires();
+            if (this.extinguishedFires.length > 0) {
+              console.log(`🎉 All ${this.extinguishedFires.length} fires have been extinguished! Mission accomplished!`);
+            } else {
+              console.log("🔥 No fires to display - attempting to regenerate...");
+              this.generateFires();
+              if (this.heli) {
+                this.heli.setFiresArray(this.fires);
+              }
+            }
           }
         }
       }

@@ -9,17 +9,15 @@ export class MyFire extends CGFobject {
         this.intensity = intensity;
         this.time = 0;
         
-        // REALISTIC GRADIENT SYSTEM:
-        // - Each flame has color based on its individual height
-        // - Red at base -> Orange in middle -> Yellow at top
-        // - Temporal variations for dynamic effect
-        // - 10 different materials for smooth transition
-        // 
-        // ENHANCED FIRE DIMENSIONS:
-        // - Maximum flame height: 2.2 units (increased for better visibility)
-        // - Maximum ember height: 3.5 units (increased)
-        // - Minimum flame height: 1.0 units (increased from 0.8)
-        // - Better contrast and more visible fires
+        // FIRE EXTINGUISHING SYSTEM
+        this.isExtinguished = false;        // Fire extinguishing state
+        this.extinguishProgress = 0;        // Extinguishing animation progress (0-1)
+        this.extinguishSpeed = 0.02;        // Speed of extinguishing animation
+        this.fadeOutDuration = 2000;        // Duration of fade-out in milliseconds
+        this.extinguishStartTime = 0;       // When extinguishing started
+        this.smokeEmissionTime = 1000;      // Duration of smoke emission after extinguishing
+        this.waterHitCount = 0;             // Number of water drops that hit this fire
+        this.waterHitsRequired = 3;         // Water hits needed to extinguish
         
         // Create flame components with different sizes - more flames, more realistic
         this.flames = [];
@@ -109,23 +107,140 @@ export class MyFire extends CGFobject {
         this.emberMaterial.setSpecular(1.0, 0.8, 0.4, 1);
         this.emberMaterial.setEmission(1.0, 0.8, 0.4, 1);
         this.emberMaterial.setShininess(20.0);
+
+        // Smoke material for post-extinguishing effect
+        this.smokeMaterial = new CGFappearance(this.scene);
+        this.smokeMaterial.setAmbient(0.4, 0.4, 0.4, 0.6);
+        this.smokeMaterial.setDiffuse(0.6, 0.6, 0.6, 0.6);
+        this.smokeMaterial.setSpecular(0.1, 0.1, 0.1, 0.6);
+        this.smokeMaterial.setEmission(0.1, 0.1, 0.1, 0.6);
+        this.smokeMaterial.setShininess(5.0);
+    }
+    
+    // FIRE EXTINGUISHING METHODS
+    
+    /**
+     * Register a water hit on this fire
+     */
+    onWaterHit() {
+        if (this.isExtinguished) return false;
+        
+        this.waterHitCount++;
+        console.log(`Fire hit by water! Hits: ${this.waterHitCount}/${this.waterHitsRequired}`);
+        
+        // Check if enough water hits to extinguish
+        if (this.waterHitCount >= this.waterHitsRequired) {
+            this.extinguish();
+            return true; // Fire was extinguished
+        }
+        
+        return false; // Fire still burning
+    }
+    
+    /**
+     * Extinguish the fire completely
+     */
+    extinguish() {
+        if (this.isExtinguished) return;
+        
+        this.isExtinguished = true;
+        this.extinguishStartTime = Date.now();
+        this.extinguishProgress = 0;
+        
+        console.log("🔥➡️💨 Fire extinguished!");
+        
+        // Optional: Add audio or particle effects here
+        this.createExtinguishingEffect();
+    }
+    
+    /**
+     * Create visual effect when fire is extinguished
+     */
+    createExtinguishingEffect() {
+        // Create a burst of steam/smoke effect
+        // This could be enhanced with a particle system
+        console.log("💨 Steam and smoke effects created");
+    }
+    
+    /**
+     * Check if fire is completely extinguished and can be removed
+     */
+    canBeRemoved() {
+        if (!this.isExtinguished) return false;
+        
+        const timeSinceExtinguished = Date.now() - this.extinguishStartTime;
+        return timeSinceExtinguished > (this.fadeOutDuration + this.smokeEmissionTime);
+    }
+    
+    /**
+     * Get the current visibility factor for extinguishing animation
+     */
+    getVisibilityFactor() {
+        if (!this.isExtinguished) return 1.0;
+        
+        const timeSinceExtinguished = Date.now() - this.extinguishStartTime;
+        const fadeProgress = Math.min(timeSinceExtinguished / this.fadeOutDuration, 1.0);
+        
+        return 1.0 - fadeProgress; // Fade from 1.0 to 0.0
+    }
+    
+    /**
+     * Get the current scale factor for extinguishing animation
+     */
+    getScaleFactor() {
+        if (!this.isExtinguished) return 1.0;
+        
+        const timeSinceExtinguished = Date.now() - this.extinguishStartTime;
+        const fadeProgress = Math.min(timeSinceExtinguished / this.fadeOutDuration, 1.0);
+        
+        // Scale down during extinguishing with slight randomization
+        const baseScale = 1.0 - (fadeProgress * 0.8); // Scale from 1.0 to 0.2
+        const randomVariation = Math.sin(this.time * 0.01) * 0.1; // Small oscillation
+        
+        return Math.max(0.1, baseScale + randomVariation);
+    }
+    
+    /**
+     * Check if fire should emit smoke instead of flames
+     */
+    shouldEmitSmoke() {
+        if (!this.isExtinguished) return false;
+        
+        const timeSinceExtinguished = Date.now() - this.extinguishStartTime;
+        return timeSinceExtinguished < this.smokeEmissionTime;
     }
     
     update(deltaTime) {
         this.time += deltaTime * 0.001; // Convert to seconds
         
-        // Update ember positions
-        for (let ember of this.embers) {
-            ember.y += ember.speed * deltaTime * 0.012; // Slightly faster rise
-            if (ember.y > 3.5) { // Maximum height adjusted to match new fire height
-                ember.y = 0.5;
-                ember.x = (Math.random() - 0.5) * 4.0; // Wider area
-                ember.z = (Math.random() - 0.5) * 4.0; // Wider area
+        // Update extinguishing progress
+        if (this.isExtinguished) {
+            const timeSinceExtinguished = Date.now() - this.extinguishStartTime;
+            this.extinguishProgress = Math.min(timeSinceExtinguished / this.fadeOutDuration, 1.0);
+        }
+        
+        // Only update ember positions if fire is not completely extinguished
+        if (!this.isExtinguished || this.shouldEmitSmoke()) {
+            // Update ember positions
+            for (let ember of this.embers) {
+                ember.y += ember.speed * deltaTime * 0.012; // Slightly faster rise
+                
+                // Adjust maximum height based on extinguishing state
+                const maxHeight = this.isExtinguished ? 2.0 : 3.5;
+                
+                if (ember.y > maxHeight) {
+                    ember.y = 0.5;
+                    ember.x = (Math.random() - 0.5) * 4.0; // Wider area
+                    ember.z = (Math.random() - 0.5) * 4.0; // Wider area
+                }
             }
         }
     }
     
     display() {
+        // Don't display if completely extinguished and past smoke phase
+        if (this.canBeRemoved()) return;
+        
         const s = this.scene;
         
         // Save current OpenGL state
@@ -145,11 +260,23 @@ export class MyFire extends CGFobject {
         
         s.pushMatrix();
         
-        // Draw main flames
-        this.drawFlames();
+        // Apply extinguishing scaling and transparency
+        const visibilityFactor = this.getVisibilityFactor();
+        const scaleFactor = this.getScaleFactor();
         
-        // Draw embers/sparks
-        this.drawEmbers();
+        s.scale(scaleFactor, scaleFactor, scaleFactor);
+        
+        // Draw flames (if not completely extinguished)
+        if (visibilityFactor > 0.1) {
+            this.drawFlames(visibilityFactor);
+        }
+        
+        // Draw embers/sparks or smoke
+        if (this.shouldEmitSmoke()) {
+            this.drawSmoke();
+        } else if (visibilityFactor > 0.2) {
+            this.drawEmbers(visibilityFactor);
+        }
         
         s.popMatrix();
         
@@ -163,15 +290,22 @@ export class MyFire extends CGFobject {
         }
     }
     
-    drawFlames() {
+    drawFlames(visibilityFactor = 1.0) {
         const s = this.scene;
         
         for (let i = 0; i < this.flames.length; i++) {
             const flame = this.flames[i];
             
             // Calculate flickering animation - ENHANCED
-            const flicker = Math.sin(this.time * flame.flickerSpeed + flame.phase) * 0.4 + 0.6;
-            const heightVariation = Math.sin(this.time * flame.flickerSpeed * 1.8 + flame.phase) * 0.3 + 0.7;
+            let flicker = Math.sin(this.time * flame.flickerSpeed + flame.phase) * 0.4 + 0.6;
+            let heightVariation = Math.sin(this.time * flame.flickerSpeed * 1.8 + flame.phase) * 0.3 + 0.7;
+            
+            // Apply extinguishing effects
+            if (this.isExtinguished) {
+                flicker *= visibilityFactor;
+                heightVariation *= visibilityFactor;
+            }
+            
             const currentHeight = flame.maxHeight * flicker * heightVariation * this.intensity;
             const currentRadius = flame.baseRadius * flicker * 0.85; // Slightly tighter radius variation
             
@@ -198,7 +332,12 @@ export class MyFire extends CGFobject {
             
             // Temporal variation for more dynamic colors - flames oscillate between tones
             const temporalColorShift = Math.sin(this.time * 2.2 + flame.phase) * 0.18; // Increased variation
-            const intensityBoost = Math.sin(this.time * 3.2 + flame.phase * 2) * 0.15 + 0.85; // More variation
+            let intensityBoost = Math.sin(this.time * 3.2 + flame.phase * 2) * 0.15 + 0.85; // More variation
+            
+            // Apply extinguishing intensity reduction
+            if (this.isExtinguished) {
+                intensityBoost *= visibilityFactor;
+            }
             
             // Adjusted height with temporal effects
             let adjustedHeight = baseRelativeHeight + temporalColorShift;
@@ -208,9 +347,25 @@ export class MyFire extends CGFobject {
             const materialIndex = Math.floor(adjustedHeight * 9);
             const clampedIndex = Math.max(0, Math.min(8, materialIndex));
             
-            // Apply material with safety check
+            // Apply material with safety check and transparency for extinguishing
             if (this.fireMaterials && this.fireMaterials[clampedIndex]) {
-                this.fireMaterials[clampedIndex].apply();
+                // Modify material opacity for extinguishing effect
+                if (this.isExtinguished && visibilityFactor < 1.0) {
+                    // Create a temporary material with reduced opacity
+                    const tempMaterial = new CGFappearance(this.scene);
+                    const originalMaterial = this.fireMaterials[clampedIndex];
+                    
+                    // Copy properties but reduce intensity
+                    tempMaterial.setAmbient(0.8 * visibilityFactor, 0.4 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
+                    tempMaterial.setDiffuse(1.0 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
+                    tempMaterial.setSpecular(0.4 * visibilityFactor, 0.3 * visibilityFactor, 0.1 * visibilityFactor, visibilityFactor);
+                    tempMaterial.setEmission(0.9 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
+                    tempMaterial.setShininess(5.0);
+                    
+                    tempMaterial.apply();
+                } else {
+                    this.fireMaterials[clampedIndex].apply();
+                }
             }
             
             // Scale with taper effect - more pronounced for better visibility
@@ -251,24 +406,66 @@ export class MyFire extends CGFobject {
         }
     }
     
-    drawEmbers() {
+    drawEmbers(visibilityFactor = 1.0) {
         const s = this.scene;
         
-        // Apply ember material
+        // Apply ember material with reduced intensity for extinguishing
         if (this.emberMaterial) {
-            this.emberMaterial.apply();
+            if (this.isExtinguished && visibilityFactor < 1.0) {
+                // Create temporary material with reduced opacity
+                const tempMaterial = new CGFappearance(this.scene);
+                tempMaterial.setAmbient(1.0 * visibilityFactor, 0.4 * visibilityFactor, 0.1 * visibilityFactor, visibilityFactor);
+                tempMaterial.setDiffuse(1.0 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
+                tempMaterial.setSpecular(1.0 * visibilityFactor, 0.8 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
+                tempMaterial.setEmission(1.0 * visibilityFactor, 0.8 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
+                tempMaterial.setShininess(20.0);
+                tempMaterial.apply();
+            } else {
+                this.emberMaterial.apply();
+            }
         }
         
         for (let ember of this.embers) {
             s.pushMatrix();
             s.translate(ember.x, ember.y, ember.z);
-            s.scale(ember.scale, ember.scale * 2.5, ember.scale); // Taller embers
+            s.scale(ember.scale * visibilityFactor, ember.scale * 2.5 * visibilityFactor, ember.scale * visibilityFactor); // Taller embers
             
             // Add some rotation for variety
             s.rotate(this.time * ember.speed + ember.phase, 1, 1, 0);
             
             // Add pulsing effect
             const pulse = Math.sin(this.time * 4.0 + ember.phase) * 0.3 + 1.0;
+            s.scale(pulse * visibilityFactor, pulse * visibilityFactor, pulse * visibilityFactor);
+            
+            ember.cylinder.display();
+            s.popMatrix();
+        }
+    }
+    
+    drawSmoke() {
+        const s = this.scene;
+        
+        // Apply smoke material
+        if (this.smokeMaterial) {
+            this.smokeMaterial.apply();
+        }
+        
+        // Draw simplified smoke effect using existing ember system
+        for (let i = 0; i < Math.min(this.embers.length, 8); i++) {
+            const ember = this.embers[i];
+            
+            s.pushMatrix();
+            s.translate(ember.x * 0.5, ember.y + 1, ember.z * 0.5); // Smaller spread, higher position
+            
+            // Larger, slower moving smoke particles
+            const smokeScale = ember.scale * 3; // Bigger than embers
+            s.scale(smokeScale, smokeScale * 4, smokeScale); // Taller smoke particles
+            
+            // Slower rotation for smoke
+            s.rotate(this.time * ember.speed * 0.3 + ember.phase, 1, 1, 0);
+            
+            // Gentle pulsing for smoke
+            const pulse = Math.sin(this.time * 2.0 + ember.phase) * 0.2 + 1.0;
             s.scale(pulse, pulse, pulse);
             
             ember.cylinder.display();

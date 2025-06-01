@@ -81,6 +81,12 @@ export class MyHeli extends CGFobject {
     this.dripInterval = null;
     this.dripDuration = 5000;
 
+    // FIRE FIGHTING SYSTEM
+    this.fireDetectionRadius = 8;   // Radius for detecting fires below helicopter
+    this.fireExtinguishRadius = 6;  // Radius for water to extinguish fires
+    this.firesArray = null;         // Reference to scene's fires array
+    this.isOverFire = false;        // True when helicopter is positioned over a fire
+    this.fireBelow = null;          // Reference to the fire directly below
 
     // Tilt 
     this.tiltAngle = 0;             // Current tilt (pitch) angle
@@ -93,9 +99,161 @@ export class MyHeli extends CGFobject {
     this.initMaterials();
   }
 
-  // Update method with bucket logic
+  // Set reference to fires array from scene
+  setFiresArray(firesArray) {
+    this.firesArray = firesArray;
+  }
+
+  // Check if helicopter is over any fire
+  checkFireProximity() {
+    if (!this.firesArray || this.firesArray.length === 0) {
+      this.isOverFire = false;
+      this.fireBelow = null;
+      return;
+    }
+
+    this.isOverFire = false;
+    this.fireBelow = null;
+
+    // Apply same transformations as in scene to get world coordinates
+    const scaleFactor = 3.0; // Match scene scale factor
+    const forestTranslation = { x: -10, z: -20 }; // Match scene forest translation
+
+    for (let fireObj of this.firesArray) {
+      if (!fireObj || !fireObj.fire || fireObj.fire.isExtinguished) continue;
+
+      // Convert fire position to world coordinates
+      const worldFireX = (fireObj.position.x + forestTranslation.x) * scaleFactor;
+      const worldFireZ = (fireObj.position.z + forestTranslation.z) * scaleFactor;
+
+      // Calculate distance from helicopter to fire (2D distance, ignoring height)
+      const dx = this.position[0] - worldFireX;
+      const dz = this.position[2] - worldFireZ;
+      const distance = Math.sqrt(dx * dx + dz * dz);
+
+      // Check if helicopter is within detection radius and at reasonable altitude
+      if (distance <= this.fireDetectionRadius && this.altitude > 15 && this.altitude < 40) {
+        this.isOverFire = true;
+        this.fireBelow = fireObj;
+        console.log(`Helicopter over fire! Distance: ${distance.toFixed(2)}, Fire position: (${worldFireX.toFixed(1)}, ${worldFireZ.toFixed(1)})`);
+        break;
+      }
+    }
+  }
+
+  // Enhanced water dropping with fire extinguishing
+  dropWater() {
+    if (!this.bucketFull) {
+      console.log("Cannot drop water - bucket is empty!");
+      return;
+    }
+
+    console.log("Dropping water for fire fighting!");
+
+    // Check if over fire when dropping water
+    this.checkFireProximity();
+
+    // Start dripping for 5 seconds
+    this.isDripping = true;
+    
+    // Initial burst of drops with enhanced coverage for fire fighting
+    const numDrops = this.isOverFire ? 20 : 10; // More drops when over fire
+    const spreadRadius = this.isOverFire ? 4 : 2; // Wider spread for fire fighting
+    
+    for (let i = 0; i < numDrops; i++) {
+      const offsetX = (Math.random() - 0.5) * spreadRadius;
+      const offsetZ = (Math.random() - 0.5) * spreadRadius;
+      
+      const drop = new MyWaterDrop(
+        this.scene,
+        this.position[0] + offsetX,
+        this.position[1] - 2 - (1 - this.bucketHeight) * 5,
+        this.position[2] + offsetZ,
+        this.firesArray, // Pass fires array to water drop
+        3.0 // Scene scale factor
+      );
+      
+      this.waterDrops.push(drop);
+    }
+    
+    // Enhanced continuous dripping for fire fighting
+    if (this.dripInterval) clearInterval(this.dripInterval);
+    
+    const dripFrequency = this.isOverFire ? 100 : 200; // Faster dripping over fires
+    this.dripInterval = setInterval(() => {
+      this.createFireFightingDrip();
+    }, dripFrequency);
+    
+    // Attempt immediate fire extinguishing if positioned correctly
+    if (this.isOverFire && this.fireBelow) {
+      console.log("Attempting to extinguish fire directly below helicopter");
+      this.attemptFireExtinguishing();
+    }
+    
+    // Stop after duration
+    setTimeout(() => {
+      this.isDripping = false;
+      this.bucketFull = false;
+      if (this.dripInterval) {
+        clearInterval(this.dripInterval);
+        this.dripInterval = null;
+      }
+      console.log("Water dropping complete");
+    }, this.dripDuration);
+  }
+
+  // Create water drips optimized for fire fighting
+  createFireFightingDrip() {
+    if (!this.bucketFull) return;
+    
+    const numDrops = this.isOverFire ? 4 : 2; // More drops when over fire
+    const spreadRadius = this.isOverFire ? 3 : 1.5; // Focused spread for fire fighting
+    
+    for (let i = 0; i < numDrops; i++) {
+      const offsetX = (Math.random() - 0.5) * spreadRadius;
+      const offsetZ = (Math.random() - 0.5) * spreadRadius;
+      
+      const drop = new MyWaterDrop(
+        this.scene,
+        this.position[0] + offsetX,
+        this.position[1] - 2 - (1 - this.bucketHeight) * 5,
+        this.position[2] + offsetZ,
+        this.firesArray, // Pass fires array for collision detection
+        3.0 // Scene scale factor
+      );
+      
+      this.waterDrops.push(drop);
+    }
+  }
+
+  // Direct fire extinguishing attempt when helicopter is perfectly positioned
+  attemptFireExtinguishing() {
+    if (!this.fireBelow || !this.fireBelow.fire) return;
+
+    // Calculate precise distance to fire
+    const scaleFactor = 3.0;
+    const forestTranslation = { x: -10, z: -20 };
+    
+    const worldFireX = (this.fireBelow.position.x + forestTranslation.x) * scaleFactor;
+    const worldFireZ = (this.fireBelow.position.z + forestTranslation.z) * scaleFactor;
+    
+    const dx = this.position[0] - worldFireX;
+    const dz = this.position[2] - worldFireZ;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    
+    // If helicopter is well-positioned and at correct altitude, extinguish immediately
+    if (distance <= this.fireExtinguishRadius && this.altitude > 15 && this.altitude < 35) {
+      console.log(`Extinguishing fire at distance ${distance.toFixed(2)}!`);
+      this.fireBelow.fire.extinguish();
+    }
+  }
+
+  // Update method with enhanced fire detection
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000;
+
+    // Continuously check fire proximity
+    this.checkFireProximity();
 
     // Set target rotor speed based on helicopter state
     if (this.isTakingOff || (!this.isonHelipad && !this.isOnLake)) {
@@ -299,22 +457,46 @@ export class MyHeli extends CGFobject {
       this.velocity[2] *= 0.98;
     }
 
+    // Enhanced water dropping with fire detection
     if (this.scene.activeKeys['KeyO'] && !this.lastKeyOPressed && this.bucketFull) {
       this.dropWater();
     }
 
-
     this.lastKeyOPressed = this.scene.activeKeys['KeyO'] || false;
+    
+    // Occasional drips when bucket is full but not actively dripping
     if (this.bucketFull && !this.isDripping && Math.random() < 0.01) {
-        // Occasional drips when bucket is full but not actively dripping
         this.createDrip();
     }
 
+    // Update water drops with enhanced fire interaction
     for (let i = this.waterDrops.length - 1; i >= 0; i--) {
-        this.waterDrops[i].update(deltaTime * 1000); // Convertendo para milissegundos
+        this.waterDrops[i].update(deltaTime * 1000); // Convert to milliseconds
         if (!this.waterDrops[i].isActive()) {
             this.waterDrops.splice(i, 1);
         }
+    }
+  }
+
+  // Legacy method for basic dripping (keep for compatibility)
+  createDrip() {
+    if (!this.bucketFull) return;
+    
+    const numDrops = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < numDrops; i++) {
+        const offsetX = (Math.random() - 0.5) * 0.8; // spread
+        const offsetZ = (Math.random() - 0.5) * 0.8;
+        
+        const drop = new MyWaterDrop(
+            this.scene,
+            this.position[0] + offsetX,
+            this.position[1] - 2 - (1 - this.bucketHeight) * 5,
+            this.position[2] + offsetZ,
+            this.firesArray, // Pass fires array
+            3.0 // Scene scale factor
+        );
+        
+        this.waterDrops.push(drop);
     }
   }
 
@@ -457,6 +639,10 @@ export class MyHeli extends CGFobject {
       this.bucketHeight = 0;
       this.bucketFull = false;
       
+      // Reset fire fighting state
+      this.isOverFire = false;
+      this.fireBelow = null;
+      
       // Stop rotors
       this.rotorSpeed = 0;
       this.targetRotorSpeed = 0;
@@ -482,76 +668,19 @@ export class MyHeli extends CGFobject {
     return distance <= 3;
   }
 
-  // Get current helicopter status
+  // Get current helicopter status with fire fighting info
   getStatus() {
     return {
       position: this.position,
       isOnHelipad: this.isonHelipad,
       isOnLake: this.isOnLake,
       isOverLake: this.isOverLake,
+      isOverFire: this.isOverFire,
+      fireBelow: this.fireBelow,
       bucketDeployed: this.bucketDeployed,
       bucketFull: this.bucketFull,
       isFillingBucket: this.isFillingBucket
     };
-  }
-
-  // Water drop logic
-  createDrip() {
-      if (!this.bucketFull) return;
-      
-      const numDrops = 2 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < numDrops; i++) {
-          const offsetX = (Math.random() - 0.5) * 0.8; // spread
-          const offsetZ = (Math.random() - 0.5) * 0.8;
-          
-          const drop = new MyWaterDrop(
-              this.scene,
-              this.position[0] + offsetX,
-              this.position[1] - 2 - (1 - this.bucketHeight) * 5,
-              this.position[2] + offsetZ
-          );
-          
-          this.waterDrops.push(drop);
-      }
-  }
-
-  dropWater() {
-      if (!this.bucketFull) return;
-      
-      // Start dripping for 5 seconds
-      this.isDripping = true;
-      
-      // Initial burst of drops
-      const numDrops = 10 + Math.floor(Math.random() * 5);
-      for (let i = 0; i < numDrops; i++) {
-          const offsetX = (Math.random() - 0.5) * 2;
-          const offsetZ = (Math.random() - 0.5) * 2;
-          
-          const drop = new MyWaterDrop(
-              this.scene,
-              this.position[0] + offsetX,
-              this.position[1] - 2 - (1 - this.bucketHeight) * 5,
-              this.position[2] + offsetZ
-          );
-          
-          this.waterDrops.push(drop);
-      }
-      
-      // Set up interval for continuous dripping
-      if (this.dripInterval) clearInterval(this.dripInterval);
-      this.dripInterval = setInterval(() => {
-          this.createDrip();
-      }, 200); // Create a drip every 200ms
-      
-      // Stop after 5 seconds
-      setTimeout(() => {
-          this.isDripping = false;
-          this.bucketFull = false;
-          if (this.dripInterval) {
-              clearInterval(this.dripInterval);
-              this.dripInterval = null;
-          }
-      }, this.dripDuration);
   }
 
   initTextures() {

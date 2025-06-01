@@ -152,7 +152,7 @@ export class MyScene extends CGFscene {
 
     // Fire - Initialize fires array and parameters - ENHANCED FOR FIRE FIGHTING
     this.fires = [];
-    this.fireIntensity = 2.0;
+    this.baseFireIntensity = 2; // Starting fire intensity (changed to 2)
     this.extinguishedFires = []; // Track extinguished fires for statistics
 
     // Give forest time to initialize, then generate fires - INCREASED TIMEOUT
@@ -163,26 +163,59 @@ export class MyScene extends CGFscene {
         this.heli.setFiresArray(this.fires);
     }, 300);
 
-    // Update fire intensity method - FIXED
-    this.updateFireIntensity = () => {
-        console.log(`Updating fire intensity to ${this.fireIntensity}`);
-        // Don't regenerate fires, just update existing ones
-        if (this.fires && this.fires.length > 0) {
-            this.fires.forEach((fireObj, index) => {
-                if (fireObj && fireObj.fire) {
-                    fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
-                    console.log(`Updated fire ${index} intensity to ${fireObj.intensity * this.fireIntensity}`);
-                }
-            });
-        } else {
-            // If no fires exist, generate them
-            this.generateFires();
+    // Restart fires method for GUI button
+    this.restartFires = () => {
+        console.log("Restarting fires...");
+        this.extinguishedFires = [];
+        this.generateFires();
+        if (this.heli) {
+            this.heli.setFiresArray(this.fires);
         }
     };
 
     this.views(); // Set elements to be displayed
     this.enableTextures(true); // Enable textures
     this.init_keys(); // keyboard listeners
+  }
+
+  // NEW METHOD: Decrease fire intensity when water is thrown
+  decreaseFireIntensity() {
+    if (!this.fires || this.fires.length === 0) {
+        console.log("No fires to affect with water");
+        return;
+    }
+
+    let extinguishedCount = 0;
+    console.log("💧🔥 Water thrown! Decreasing fire intensity...");
+
+    for (let fireObj of this.fires) {
+        if (fireObj && fireObj.fire && !fireObj.fire.isExtinguished) {
+            // Decrease fire intensity by 1
+            fireObj.intensity = Math.max(0, fireObj.intensity - 1);
+            
+            console.log(`Fire ${fireObj.id}: Intensity reduced to ${fireObj.intensity}`);
+            
+            // If intensity reaches 0 or below, extinguish the fire
+            if (fireObj.intensity <= 0) {
+                fireObj.fire.extinguish();
+                extinguishedCount++;
+                console.log(`🔥➡️💨 Fire ${fireObj.id} extinguished! (Intensity: ${fireObj.intensity})`);
+            } else {
+                // Update the fire's visual intensity
+                fireObj.fire.setIntensity(fireObj.intensity);
+            }
+        }
+    }
+
+    if (extinguishedCount > 0) {
+        console.log(`🚁💧 ${extinguishedCount} fires extinguished by water drop!`);
+        
+        // Check if all fires are extinguished
+        const remainingFires = this.fires.filter(f => f && f.fire && !f.fire.isExtinguished);
+        if (remainingFires.length === 0) {
+            console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
+        }
+    }
   }
 
   // COMPLETELY REWRITTEN FIRE GENERATION METHOD WITH FIRE FIGHTING SUPPORT
@@ -255,16 +288,10 @@ export class MyScene extends CGFscene {
         return;
     }
     
-    // Calculate number of fires based on intensity and tree count
-    // Intensity 1.0 = ~20% of trees, Intensity 2.0 = ~40% of trees, etc.
-    const baseFirePercentage = 0.20; // Base 20% of trees (increased from 15%)
-    const intensityMultiplier = this.fireIntensity || 1.0;
-    const firePercentage = Math.min(baseFirePercentage * intensityMultiplier, 0.8); // Max 80% of trees
-    
+    // Calculate number of fires (about 20% of trees)
+    const firePercentage = 0.20;
     this.numFires = Math.max(3, Math.floor(treePositions.length * firePercentage)); // Minimum 3 fires
     
-    console.log(`Fire intensity: ${intensityMultiplier}`);
-    console.log(`Fire percentage: ${(firePercentage * 100).toFixed(1)}%`);
     console.log(`Number of fires to create: ${this.numFires} out of ${treePositions.length} trees`);
     
     // Randomly select trees for fires - ENSURE DIFFERENT POSITIONS
@@ -304,16 +331,15 @@ export class MyScene extends CGFscene {
             attempts++;
         }
         
-        // Fire intensity variation
-        const fireIntensityVariation = intensityMultiplier * (0.8 + Math.random() * 0.4); // 0.8-1.2x intensity
+        // Fire scale variation
         const fireScale = 0.8 + Math.random() * 0.6; // 0.8-1.4 scale variation
         
         try {
             const fireObj = {
-                fire: new MyFire(this, fireIntensityVariation),
+                fire: new MyFire(this, this.baseFireIntensity), // Start with base intensity (2)
                 position: firePosition,
                 scale: fireScale,
-                intensity: fireIntensityVariation,
+                intensity: this.baseFireIntensity, // Track current intensity (starts at 2)
                 treeIndex: treeIndex,
                 id: i, // Add unique ID for debugging
                 originalPosition: { ...firePosition } // Store original position for respawn
@@ -325,7 +351,7 @@ export class MyScene extends CGFscene {
             console.log(`  - ID: ${fireObj.id}`);
             console.log(`  - Position: (${firePosition.x.toFixed(2)}, ${firePosition.z.toFixed(2)})`);
             console.log(`  - Tree Position: (${treePos.x.toFixed(2)}, ${treePos.z.toFixed(2)})`);
-            console.log(`  - Intensity: ${fireIntensityVariation.toFixed(2)}`);
+            console.log(`  - Starting Intensity: ${fireObj.intensity}`);
             console.log(`  - Scale: ${fireScale.toFixed(2)}`);
             console.log(`  - Tree index: ${treeIndex}`);
             
@@ -334,28 +360,13 @@ export class MyScene extends CGFscene {
         }
     }
     
-    console.log(`=== SUCCESSFULLY CREATED ${this.fires.length} FIRES ===`);
+    console.log(`=== SUCCESSFULLY CREATED ${this.fires.length} FIRES (Starting intensity: ${this.baseFireIntensity}) ===`);
     
     // Enhanced verification
     console.log("Final fires array positions:");
     this.fires.forEach((f, i) => {
-        console.log(`  Fire ${i}: (${f.position.x.toFixed(2)}, ${f.position.z.toFixed(2)})`);
+        console.log(`  Fire ${i}: (${f.position.x.toFixed(2)}, ${f.position.z.toFixed(2)}) - Intensity: ${f.intensity}`);
     });
-    
-    // Calculate distances between fires to verify separation
-    for (let i = 0; i < this.fires.length; i++) {
-        for (let j = i + 1; j < this.fires.length; j++) {
-            const fire1 = this.fires[i];
-            const fire2 = this.fires[j];
-            const dx = fire1.position.x - fire2.position.x;
-            const dz = fire1.position.z - fire2.position.z;
-            const distance = Math.sqrt(dx * dx + dz * dz);
-            
-            if (distance < 2.0) {
-                console.warn(`Fires ${i} and ${j} are close: ${distance.toFixed(2)} units apart`);
-            }
-        }
-    }
   }
 
   // Enhanced fire management - remove extinguished fires
@@ -365,7 +376,6 @@ export class MyScene extends CGFscene {
     // Update all fires
     for (let fireObj of this.fires) {
       if (fireObj && fireObj.fire) {
-        fireObj.fire.setIntensity(fireObj.intensity * this.fireIntensity);
         fireObj.fire.update(deltaTime);
       }
     }
@@ -406,65 +416,6 @@ export class MyScene extends CGFscene {
       if (this.fires.length === 0) {
         console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
       }
-    }
-  }
-
-  // Method to respawn fires for testing (call from console: myScene.respawnFires())
-  respawnFires() {
-    console.log("🔥 Respawning all fires for testing...");
-    this.extinguishedFires = [];
-    this.generateFires();
-    if (this.heli) {
-      this.heli.setFiresArray(this.fires);
-    }
-  }
-
-  // Get fire fighting statistics
-  getFireFightingStats() {
-    return {
-      activeFires: this.fires.length,
-      extinguishedFires: this.extinguishedFires.length,
-      totalFires: this.fires.length + this.extinguishedFires.length,
-      completionPercentage: this.extinguishedFires.length / (this.fires.length + this.extinguishedFires.length) * 100
-    };
-  }
-
-  // Add method to manually regenerate fires for testing
-  regenerateFiresManually() {
-    console.log("Manually regenerating fires...");
-    this.generateFires();
-    if (this.heli) {
-      this.heli.setFiresArray(this.fires);
-    }
-  }
-
-  // Add this method to manually test fire positions
-  // Call this from browser console: myScene.testFirePositions()
-  testFirePositions() {
-    console.log("=== FIRE POSITION TEST ===");
-    if (!this.fires || this.fires.length === 0) {
-        console.log("No fires found. Generating fires...");
-        this.generateFires();
-    }
-    
-    console.log(`Total fires: ${this.fires.length}`);
-    this.fires.forEach((fire, i) => {
-        console.log(`Fire ${i}: Position (${fire.position.x.toFixed(2)}, ${fire.position.z.toFixed(2)}), Scale: ${fire.scale.toFixed(2)}, Extinguished: ${fire.fire.isExtinguished}`);
-    });
-    
-    // Calculate distances between fires
-    for (let i = 0; i < this.fires.length; i++) {
-        for (let j = i + 1; j < this.fires.length; j++) {
-            const fire1 = this.fires[i];
-            const fire2 = this.fires[j];
-            const dx = fire1.position.x - fire2.position.x;
-            const dz = fire1.position.z - fire2.position.z;
-            const distance = Math.sqrt(dx * dx + dz * dz);
-            
-            if (distance < 1.0) {
-                console.warn(`Fires ${i} and ${j} are very close: ${distance.toFixed(2)} units apart`);
-            }
-        }
     }
   }
 
@@ -562,12 +513,29 @@ export class MyScene extends CGFscene {
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();
       
-      // Enhanced water dropping with fire detection
-      if (this.activeKeys['KeyO']) this.heli.dropWater();
+      // Enhanced water dropping with fire intensity decrease
+      if (this.activeKeys['KeyO'] && !this.lastKeyOPressed) {
+        if (this.heli.bucketFull) {
+          this.heli.dropWater();
+          // Decrease fire intensity each time water is thrown
+          this.decreaseFireIntensity();
+        }
+      }
+      this.lastKeyOPressed = this.activeKeys['KeyO'] || false;
 
       // Pass deltaTime (in milliseconds) to helicopter
       this.heli.update(deltaTime);
     }
+  }
+
+  // Get fire fighting statistics
+  getFireFightingStats() {
+    return {
+      activeFires: this.fires.length,
+      extinguishedFires: this.extinguishedFires.length,
+      totalFires: this.fires.length + this.extinguishedFires.length,
+      completionPercentage: this.extinguishedFires.length / (this.fires.length + this.extinguishedFires.length) * 100
+    };
   }
 
   setDefaultAppearance() {

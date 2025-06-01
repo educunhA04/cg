@@ -81,9 +81,8 @@ export class MyHeli extends CGFobject {
     this.dripInterval = null;
     this.dripDuration = 5000;
 
-    // FIRE FIGHTING SYSTEM
+    // SIMPLIFIED FIRE FIGHTING SYSTEM (fire intensity handled by scene)
     this.fireDetectionRadius = 8;   // Radius for detecting fires below helicopter
-    this.fireExtinguishRadius = 6;  // Radius for water to extinguish fires
     this.firesArray = null;         // Reference to scene's fires array
     this.isOverFire = false;        // True when helicopter is positioned over a fire
     this.fireBelow = null;          // Reference to the fire directly below
@@ -141,14 +140,14 @@ export class MyHeli extends CGFobject {
     }
   }
 
-  // Enhanced water dropping with fire extinguishing
+  // Simplified water dropping (scene handles fire intensity)
   dropWater() {
     if (!this.bucketFull) {
       console.log("Cannot drop water - bucket is empty!");
       return;
     }
 
-    console.log("Dropping water for fire fighting!");
+    console.log("Dropping water!");
 
     // Check if over fire when dropping water
     this.checkFireProximity();
@@ -184,12 +183,6 @@ export class MyHeli extends CGFobject {
       this.createFireFightingDrip();
     }, dripFrequency);
     
-    // Attempt immediate fire extinguishing if positioned correctly
-    if (this.isOverFire && this.fireBelow) {
-      console.log("Attempting to extinguish fire directly below helicopter");
-      this.attemptFireExtinguishing();
-    }
-    
     // Stop after duration
     setTimeout(() => {
       this.isDripping = false;
@@ -223,28 +216,6 @@ export class MyHeli extends CGFobject {
       );
       
       this.waterDrops.push(drop);
-    }
-  }
-
-  // Direct fire extinguishing attempt when helicopter is perfectly positioned
-  attemptFireExtinguishing() {
-    if (!this.fireBelow || !this.fireBelow.fire) return;
-
-    // Calculate precise distance to fire
-    const scaleFactor = 3.0;
-    const forestTranslation = { x: -10, z: -20 };
-    
-    const worldFireX = (this.fireBelow.position.x + forestTranslation.x) * scaleFactor;
-    const worldFireZ = (this.fireBelow.position.z + forestTranslation.z) * scaleFactor;
-    
-    const dx = this.position[0] - worldFireX;
-    const dz = this.position[2] - worldFireZ;
-    const distance = Math.sqrt(dx * dx + dz * dz);
-    
-    // If helicopter is well-positioned and at correct altitude, extinguish immediately
-    if (distance <= this.fireExtinguishRadius && this.altitude > 15 && this.altitude < 35) {
-      console.log(`Extinguishing fire at distance ${distance.toFixed(2)}!`);
-      this.fireBelow.fire.extinguish();
     }
   }
 
@@ -456,20 +427,13 @@ export class MyHeli extends CGFobject {
       this.velocity[0] *= 0.98;
       this.velocity[2] *= 0.98;
     }
-
-    // Enhanced water dropping with fire detection
-    if (this.scene.activeKeys['KeyO'] && !this.lastKeyOPressed && this.bucketFull) {
-      this.dropWater();
-    }
-
-    this.lastKeyOPressed = this.scene.activeKeys['KeyO'] || false;
     
     // Occasional drips when bucket is full but not actively dripping
     if (this.bucketFull && !this.isDripping && Math.random() < 0.01) {
         this.createDrip();
     }
 
-    // Update water drops with enhanced fire interaction
+    // Update water drops
     for (let i = this.waterDrops.length - 1; i >= 0; i--) {
         this.waterDrops[i].update(deltaTime * 1000); // Convert to milliseconds
         if (!this.waterDrops[i].isActive()) {

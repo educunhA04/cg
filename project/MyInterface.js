@@ -42,13 +42,11 @@ export class MyInterface extends CGFinterface {
         // Lake
         this.gui.add(this.scene, 'showLake').name('Show Lake');
 
-        // Fire - Updated to work with fires array and regenerate based on trees
+        // Fire - Removed fire intensity slider, now controlled by water throws
         this.gui.add(this.scene, 'showFire').name('Show Fire');
-        this.gui.add(this.scene, 'fireIntensity', 0.1, 3.0).name('Fire Intensity').onChange(() => {
-            this.scene.updateFireIntensity();
-        });
+        // Add a button to restart fires for testing
+        this.gui.add(this.scene, 'restartFires').name('Restart Fires');
 
-        
         return true;
     }
 
@@ -78,5 +76,4 @@ export class MyInterface extends CGFinterface {
         // returns true if a key is marked as pressed, false otherwise
         return this.activeKeys[keyCode] || false;
     }
-
 }

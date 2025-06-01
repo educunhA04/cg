@@ -9,15 +9,13 @@ export class MyFire extends CGFobject {
         this.intensity = intensity;
         this.time = 0;
         
-        // FIRE EXTINGUISHING SYSTEM
+        // SIMPLIFIED FIRE EXTINGUISHING SYSTEM
         this.isExtinguished = false;        // Fire extinguishing state
         this.extinguishProgress = 0;        // Extinguishing animation progress (0-1)
         this.extinguishSpeed = 0.02;        // Speed of extinguishing animation
         this.fadeOutDuration = 2000;        // Duration of fade-out in milliseconds
         this.extinguishStartTime = 0;       // When extinguishing started
         this.smokeEmissionTime = 1000;      // Duration of smoke emission after extinguishing
-        this.waterHitCount = 0;             // Number of water drops that hit this fire
-        this.waterHitsRequired = 3;         // Water hits needed to extinguish
         
         // Create flame components with different sizes - more flames, more realistic
         this.flames = [];
@@ -117,28 +115,10 @@ export class MyFire extends CGFobject {
         this.smokeMaterial.setShininess(5.0);
     }
     
-    // FIRE EXTINGUISHING METHODS
+    // SIMPLIFIED FIRE EXTINGUISHING METHODS
     
     /**
-     * Register a water hit on this fire
-     */
-    onWaterHit() {
-        if (this.isExtinguished) return false;
-        
-        this.waterHitCount++;
-        console.log(`Fire hit by water! Hits: ${this.waterHitCount}/${this.waterHitsRequired}`);
-        
-        // Check if enough water hits to extinguish
-        if (this.waterHitCount >= this.waterHitsRequired) {
-            this.extinguish();
-            return true; // Fire was extinguished
-        }
-        
-        return false; // Fire still burning
-    }
-    
-    /**
-     * Extinguish the fire completely
+     * Extinguish the fire completely (called from scene when intensity reaches 0)
      */
     extinguish() {
         if (this.isExtinguished) return;
@@ -353,7 +333,6 @@ export class MyFire extends CGFobject {
                 if (this.isExtinguished && visibilityFactor < 1.0) {
                     // Create a temporary material with reduced opacity
                     const tempMaterial = new CGFappearance(this.scene);
-                    const originalMaterial = this.fireMaterials[clampedIndex];
                     
                     // Copy properties but reduce intensity
                     tempMaterial.setAmbient(0.8 * visibilityFactor, 0.4 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);

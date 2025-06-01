@@ -5,23 +5,32 @@ import { MyWaterDrop } from './MyWaterDrop.js';
 import { MyCube } from './MyCube.js';
 import { CGFtexture } from '../lib/CGF.js';
 
+/**
+ * MyHeli - Represents a realistic helicopter with fire fighting capabilities
+ * Features:
+ * - Realistic flight physics with acceleration, rotation, and momentum
+ * - Dynamic rotor animation based on operational state
+ * - Water bucket system with deployment/retraction animation
+ * - Automatic navigation between helipad and lake
+ * - Fire detection and water dropping system
+ * - Landing/takeoff sequences with proper altitude management
+ * - Visual tilting effects during flight maneuvers
+ */
 export class MyHeli extends CGFobject {
-  constructor(scene,  initialPosition) {
+  constructor(scene, initialPosition) {
     super(scene);
     this.scene = scene;
-    this.speedFactor = 1.0; 
+    this.speedFactor = 1.0;
 
-    // Main components
+    // Main helicopter components
     this.body = new MySphere(scene, 20, 10);
     this.cockpit = new MySphere(scene, 20, 10);
     this.tailBoom = new MyCylinder(scene, 10, 4);
     this.tailFin = new MyCube(scene);
     
-    // Rotors
+    // Rotor components
     this.mainRotor = new MyCylinder(scene, 10, 4);
     this.mainRotorBlade = new MyCube(scene);
-
-    // Tail rotor components 
     this.tailRotorHub = new MyCylinder(scene, 6, 2);
     this.tailRotorBlade = new MyCube(scene);
 
@@ -29,81 +38,91 @@ export class MyHeli extends CGFobject {
     this.skid = new MyCylinder(scene, 10, 2);
     this.skidSupport = new MyCylinder(scene, 10, 2);
     
-    // Optional accessories
+    // Water bucket and rope system
     this.rope = new MyCylinder(scene, 6, 2);
     this.bucket = new MyCylinder(scene, 10, 4);
 
-    // Animation parameters
+    // Position and movement state
     this.initPosition = [initialPosition.x, initialPosition.y, initialPosition.z];
     this.position = [initialPosition.x, initialPosition.y, initialPosition.z];
     this.altitude = initialPosition.y;
-    this.cruiseAltitude = initialPosition.y + 15;       // Default flying height
-    this.targetAltitude = 0;        // Target altitude for landing/takeoff
-    this.velocity = [0, 0, 0];      // [vx, vy, vz] world velocity
-    this.angle = 0;                 // Rotation angle (y-axis, in radians)
-    this.speed = 0;                 // Current forward/backward speed
-    this.maxSpeed = 0.2;            // Max speed limit
-    this.acceleration = 0.003;      // Acceleration/deceleration rate
-    this.rotationSpeed = 0.02;      // Turning speed (radians per frame)
-    this.tiltAngle = 0;             // Current tilt (pitch) angle
-    this.maxTilt = Math.PI/12;      // Max tilt (15 degrees)
-    this.isLanding = false;         // True during landing sequence
-    this.isTakingOff = false;       // True during takeoff sequence
-    this.isonHelipad = true;        // True when landed on helipad
-    this.rotorSpeed = 0;            // Current rotor speed (normalized 0-1)
-    this.targetRotorSpeed = 0;      // Target speed for smooth transitions
-    this.maxRotorSpeed = 10;        // Maximum rotation speed (radians per frame)
-    this.rotorAcceleration = 0.02;  // How fast rotors speed up/slow down
-    this.mainRotorAngle = 0;        // Current rotation angle of main rotor
-    this.tailRotorAngle = 0;        // Current rotation angle of tail rotor
-    this.takeoffSpeed = 0.2;        // Speed of ascent during takeoff
-    this.hoverAmplitude = 0.1;      // Small vertical movement range
-    this.hoverSpeed = 0.5;          // Speed of hover oscillation
-
-    // bucket state system
-    this.bucketDeployed = false;    // Bucket deployment state
-    this.bucketHeight = 0;          // Bucket animation progress (0-1)
-    this.bucketFull = false;        // Whether bucket contains water
-    this.isOverLake = false;        // True when helicopter is over the lake
-    this.isOnLake = false;          // True when landed on lake surface
-    this.isFillingBucket = false;   // True during water collection
-    this.fillStartTime = 0;         // When filling started
-    this.fillDuration = 3000;      // Time to fill bucket (3 seconds)
+    this.cruiseAltitude = initialPosition.y + 15;
+    this.targetAltitude = 0;
+    this.velocity = [0, 0, 0]; // [vx, vy, vz] world velocity
+    this.angle = 0; // Rotation angle (y-axis, in radians)
+    this.speed = 0; // Current forward/backward speed
     
-    // Lake configuration
+    // Flight dynamics parameters
+    this.maxSpeed = 0.2;
+    this.acceleration = 0.003;
+    this.rotationSpeed = 0.02;
+    this.tiltAngle = 0; // Current pitch angle
+    this.maxTilt = Math.PI/12; // Maximum tilt (15 degrees)
+    this.targetTiltAngle = 0;
+    this.tiltSpeed = 0.05;
+    
+    // Operational states
+    this.isLanding = false;
+    this.isTakingOff = false;
+    this.isonHelipad = true;
+    this.isOnLake = false;
+    
+    // Rotor animation system
+    this.rotorSpeed = 0; // Current rotor speed (normalized 0-1)
+    this.targetRotorSpeed = 0;
+    this.maxRotorSpeed = 10; // Maximum rotation speed (radians per frame)
+    this.rotorAcceleration = 0.02;
+    this.mainRotorAngle = 0;
+    this.tailRotorAngle = 0;
+    
+    // Flight characteristics
+    this.takeoffSpeed = 0.2;
+    this.hoverAmplitude = 0.1;
+    this.hoverSpeed = 0.5;
+
+    // Water bucket deployment system
+    this.bucketDeployed = false;
+    this.bucketHeight = 0; // Animation progress (0-1)
+    this.bucketFull = false;
+    this.isOverLake = false;
+    this.isFillingBucket = false;
+    this.fillStartTime = 0;
+    this.fillDuration = 3000; // 3 seconds to fill bucket
+    
+    // Lake configuration for water collection
     this.lakePosition = { x: 0, y: 0.1, z: 55 };
     this.lakeRadius = 25;
-    this.lakeHoverHeight = 2;       // Height above lake for water collection
+    this.lakeHoverHeight = 2;
     
-    // Water drop system
+    // Water dropping system
     this.waterDrops = [];
     this.isDripping = false;
     this.dripInterval = null;
-    this.dripDuration = 5000;
+    this.dripDuration = 5000; // 5 seconds of water dropping
 
-    // SIMPLIFIED FIRE FIGHTING SYSTEM (fire intensity handled by scene)
-    this.fireDetectionRadius = 8;   // Radius for detecting fires below helicopter
-    this.firesArray = null;         // Reference to scene's fires array
-    this.isOverFire = false;        // True when helicopter is positioned over a fire
-    this.fireBelow = null;          // Reference to the fire directly below
+    // Fire fighting system
+    this.fireDetectionRadius = 8; // Radius for detecting fires below
+    this.firesArray = null; // Reference to scene's fires array
+    this.isOverFire = false;
+    this.fireBelow = null;
 
-    // Tilt 
-    this.tiltAngle = 0;             // Current tilt (pitch) angle
-    this.maxTilt = Math.PI/12;      // Max tilt (15 degrees)
-    this.targetTiltAngle = 0;       // Target tilt angle for smooth transitions
-    this.tiltSpeed = 0.05; 
-
-    // Initialize textures and materials
+    // Initialize visual components
     this.initTextures();
     this.initMaterials();
   }
 
-  // Set reference to fires array from scene
+  /**
+   * Set reference to the scene's fires array for fire fighting operations
+   * @param {Array} firesArray - Array of fire objects from the scene
+   */
   setFiresArray(firesArray) {
     this.firesArray = firesArray;
   }
 
-  // Check if helicopter is over any fire
+  /**
+   * Check if helicopter is positioned over any active fires
+   * Updates isOverFire and fireBelow properties
+   */
   checkFireProximity() {
     if (!this.firesArray || this.firesArray.length === 0) {
       this.isOverFire = false;
@@ -114,7 +133,7 @@ export class MyHeli extends CGFobject {
     this.isOverFire = false;
     this.fireBelow = null;
 
-    // Apply same transformations as in scene to get world coordinates
+    // Apply same transformations as scene to get world coordinates
     const scaleFactor = 3.0; // Match scene scale factor
     const forestTranslation = { x: -10, z: -20 }; // Match scene forest translation
 
@@ -125,39 +144,38 @@ export class MyHeli extends CGFobject {
       const worldFireX = (fireObj.position.x + forestTranslation.x) * scaleFactor;
       const worldFireZ = (fireObj.position.z + forestTranslation.z) * scaleFactor;
 
-      // Calculate distance from helicopter to fire (2D distance, ignoring height)
+      // Calculate 2D distance from helicopter to fire
       const dx = this.position[0] - worldFireX;
       const dz = this.position[2] - worldFireZ;
       const distance = Math.sqrt(dx * dx + dz * dz);
 
-      // Check if helicopter is within detection radius and at reasonable altitude
+      // Check if within detection radius and at appropriate altitude
       if (distance <= this.fireDetectionRadius && this.altitude > 15 && this.altitude < 40) {
         this.isOverFire = true;
         this.fireBelow = fireObj;
-        console.log(`Helicopter over fire! Distance: ${distance.toFixed(2)}, Fire position: (${worldFireX.toFixed(1)}, ${worldFireZ.toFixed(1)})`);
         break;
       }
     }
   }
 
-  // Simplified water dropping (scene handles fire intensity)
+  /**
+   * Drop water from the bucket if available
+   * Creates enhanced water drops for fire fighting
+   */
   dropWater() {
     if (!this.bucketFull) {
-      console.log("Cannot drop water - bucket is empty!");
       return;
     }
 
-    console.log("Dropping water!");
-
-    // Check if over fire when dropping water
+    // Check fire proximity for targeted water dropping
     this.checkFireProximity();
 
-    // Start dripping for 5 seconds
+    // Start water dropping sequence
     this.isDripping = true;
     
-    // Initial burst of drops with enhanced coverage for fire fighting
-    const numDrops = this.isOverFire ? 20 : 10; // More drops when over fire
-    const spreadRadius = this.isOverFire ? 4 : 2; // Wider spread for fire fighting
+    // Create initial burst of water drops with enhanced coverage for fires
+    const numDrops = this.isOverFire ? 20 : 10;
+    const spreadRadius = this.isOverFire ? 4 : 2;
     
     for (let i = 0; i < numDrops; i++) {
       const offsetX = (Math.random() - 0.5) * spreadRadius;
@@ -168,22 +186,22 @@ export class MyHeli extends CGFobject {
         this.position[0] + offsetX,
         this.position[1] - 2 - (1 - this.bucketHeight) * 5,
         this.position[2] + offsetZ,
-        this.firesArray, // Pass fires array to water drop
+        this.firesArray,
         3.0 // Scene scale factor
       );
       
       this.waterDrops.push(drop);
     }
     
-    // Enhanced continuous dripping for fire fighting
+    // Setup continuous dripping with enhanced frequency for fire fighting
     if (this.dripInterval) clearInterval(this.dripInterval);
     
-    const dripFrequency = this.isOverFire ? 100 : 200; // Faster dripping over fires
+    const dripFrequency = this.isOverFire ? 100 : 200;
     this.dripInterval = setInterval(() => {
       this.createFireFightingDrip();
     }, dripFrequency);
     
-    // Stop after duration
+    // Stop dripping after duration
     setTimeout(() => {
       this.isDripping = false;
       this.bucketFull = false;
@@ -191,16 +209,17 @@ export class MyHeli extends CGFobject {
         clearInterval(this.dripInterval);
         this.dripInterval = null;
       }
-      console.log("Water dropping complete");
     }, this.dripDuration);
   }
 
-  // Create water drips optimized for fire fighting
+  /**
+   * Create water drops optimized for fire fighting effectiveness
+   */
   createFireFightingDrip() {
     if (!this.bucketFull) return;
     
-    const numDrops = this.isOverFire ? 4 : 2; // More drops when over fire
-    const spreadRadius = this.isOverFire ? 3 : 1.5; // Focused spread for fire fighting
+    const numDrops = this.isOverFire ? 4 : 2;
+    const spreadRadius = this.isOverFire ? 3 : 1.5;
     
     for (let i = 0; i < numDrops; i++) {
       const offsetX = (Math.random() - 0.5) * spreadRadius;
@@ -211,33 +230,36 @@ export class MyHeli extends CGFobject {
         this.position[0] + offsetX,
         this.position[1] - 2 - (1 - this.bucketHeight) * 5,
         this.position[2] + offsetZ,
-        this.firesArray, // Pass fires array for collision detection
-        3.0 // Scene scale factor
+        this.firesArray,
+        3.0
       );
       
       this.waterDrops.push(drop);
     }
   }
 
-  // Update method with enhanced fire detection
+  /**
+   * Main update method - handles all helicopter systems and physics
+   * @param {number} elapsedTime - Time elapsed since last update
+   */
   update(elapsedTime) {
     const deltaTime = elapsedTime / 1000;
 
-    // Continuously check fire proximity
+    // Continuously check for fires below helicopter
     this.checkFireProximity();
 
-    // Set target rotor speed based on helicopter state
+    // Update rotor speed based on operational state
     if (this.isTakingOff || (!this.isonHelipad && !this.isOnLake)) {
         this.targetRotorSpeed = 1; // Full speed when airborne
     } else if (this.isLanding) {
-        this.targetRotorSpeed = 0.3; // Slower during landing
+        this.targetRotorSpeed = 0.3; // Reduced speed during landing
     } else if (this.isonHelipad || this.isOnLake) {
         this.targetRotorSpeed = this.isFillingBucket ? 0.3 : 0; // Idle or off
     } else {
         this.targetRotorSpeed = 1;
     }
 
-    // Landing navigation logic
+    // Handle automatic navigation during landing sequence
     if (this.isLanding && this.targetPosition) {
       const distanceToTarget = Math.sqrt(
         Math.pow(this.position[0] - this.targetPosition[0], 2) +
@@ -265,38 +287,38 @@ export class MyHeli extends CGFobject {
           this.velocity[2] = Math.cos(this.angle) * speed;
         }
       } else {
-        // Close enough, stop horizontal movement
+        // Close enough to target, stop horizontal movement
         this.velocity[0] = 0;
         this.velocity[2] = 0;
       }
     }
 
-    // Smoothly interpolate rotor speed
+    // Smoothly interpolate rotor speed for realistic acceleration
     this.rotorSpeed += (this.targetRotorSpeed - this.rotorSpeed) * 
                       this.rotorAcceleration * deltaTime * 60;
     
-    // Update rotor angles
+    // Update rotor rotation angles
     this.mainRotorAngle += this.rotorSpeed * this.maxRotorSpeed * deltaTime * 60;
     this.tailRotorAngle += this.rotorSpeed * this.maxRotorSpeed * 2 * deltaTime * 60;
     
     this.mainRotorAngle %= Math.PI * 2;
     this.tailRotorAngle %= Math.PI * 2;
 
-    // Update position
+    // Update helicopter position
     this.position[1] = this.altitude;
     this.position[0] += this.velocity[0] * deltaTime * 60;
     this.position[2] += this.velocity[2] * deltaTime * 60;
 
-    // Check lake proximity
+    // Check proximity to lake for water collection
     this.checkIfOverLake();
 
-    // Altitude control and landing/takeoff logic
+    // Handle takeoff and landing altitude changes
     if (this.isTakingOff || this.isLanding) {
       if (this.isTakingOff) {
         const altitudeChange = (this.targetAltitude - this.altitude) * 0.8 * deltaTime;
         this.altitude += altitudeChange;
         
-        // Deploy bucket after gaining some altitude (for both helipad and lake takeoffs)
+        // Deploy bucket after gaining altitude
         if (this.altitude > this.initPosition[1] + 3) {
           this.bucketDeployed = true;
         }
@@ -306,8 +328,7 @@ export class MyHeli extends CGFobject {
         const altitudeChange = (this.targetAltitude - this.altitude) * 0.8 * deltaTime;
         this.altitude += altitudeChange;
         
-        // Keep bucket deployed during landing approach
-        // Only retract when very close to landing (final approach)
+        // Manage bucket deployment during landing approach
         const landingHeight = this.targetAltitude + 2;
         if (this.altitude > landingHeight) {
           this.bucketDeployed = true;
@@ -317,91 +338,90 @@ export class MyHeli extends CGFobject {
         }
       }
 
-      // Check if reached target altitude
+      // Check if target altitude reached
       if (Math.abs(this.altitude - this.targetAltitude) < 0.1) {
         this.altitude = this.targetAltitude;
         this.isTakingOff = false;
         this.isLanding = false;
 
-        // Determine landing state
+        // Determine final landing state
         this.isonHelipad = Math.abs(this.altitude - this.initPosition[1]) < 0.1 && 
                           !this.isOverLake;
         this.isOnLake = Math.abs(this.altitude - (this.lakePosition.y + this.lakeHoverHeight)) < 0.1 && 
                        this.isOverLake;
 
         if (this.isonHelipad) {
+          // Landing on helipad - reset to idle state
           this.tiltAngle = 0;
           this.velocity = [0, 0, 0];
           this.targetRotorSpeed = 0;
-          this.bucketDeployed = false; // Always retract bucket on helipad
-          this.bucketFull = false; // Empty bucket when returning to helipad
-          console.log("Landed on helipad - bucket retracted");
+          this.bucketDeployed = false;
+          this.bucketFull = false;
         }
 
         if (this.isOnLake) {
+          // Landing on lake - prepare for water collection
           this.tiltAngle = 0;
           this.velocity = [0, 0, 0];
-          this.targetRotorSpeed = 0.3; // Keep rotors spinning during water collection
-          this.bucketDeployed = true; // Always deploy bucket on lake
+          this.targetRotorSpeed = 0.3; // Keep rotors spinning
+          this.bucketDeployed = true;
           
-          // Start filling process if bucket is empty
+          // Start water collection process
           if (!this.bucketFull && !this.isFillingBucket) {
             this.isFillingBucket = true;
             this.fillStartTime = Date.now();
-            console.log("Landed on lake - bucket deployed, starting fill");
           }
         }
       }
     }
 
-    // Handle bucket filling process
+    // Handle water collection process
     if (this.isFillingBucket && this.isOnLake) {
       const fillElapsed = Date.now() - this.fillStartTime;
       if (fillElapsed >= this.fillDuration) {
         this.bucketFull = true;
         this.isFillingBucket = false;
-        console.log("Bucket filled with water!");
       }
     }
 
-    // Smooth bucket animation with consistent speed
-    const bucketSpeed = 2.0 * deltaTime; // Faster animation
+    // Animate bucket deployment/retraction
+    const bucketSpeed = 2.0 * deltaTime;
     if (this.bucketDeployed) {
       this.bucketHeight = Math.min(this.bucketHeight + bucketSpeed, 1);
     } else {
       this.bucketHeight = Math.max(this.bucketHeight - bucketSpeed, 0);
     }
     
-    // Dynamic tilt for flight dynamics 
+    // Calculate dynamic tilt for realistic flight dynamics
     if (!this.isLanding && !this.isonHelipad && !this.isOnLake) {
       const forwardSpeed = this.velocity[0] * Math.sin(this.angle) + this.velocity[2] * Math.cos(this.angle);
       
-      // Calculate target tilt based on speed
+      // Calculate target tilt based on movement speed and direction
       if (forwardSpeed > 0.01) {
-        // Forward movement - tilt forward proportionally to speed
+        // Forward movement - tilt forward proportionally
         const speedRatio = Math.min(forwardSpeed / (this.maxSpeed * this.speedFactor), 1);
         this.targetTiltAngle = this.maxTilt * speedRatio;
       } else if (forwardSpeed < -0.01) {
-        // Backward movement - tilt backward proportionally to speed
+        // Backward movement - tilt backward (reduced)
         const speedRatio = Math.min(Math.abs(forwardSpeed) / (this.maxSpeed * this.speedFactor), 1);
-        this.targetTiltAngle = -this.maxTilt * speedRatio * 0.5; // Less tilt for backward
+        this.targetTiltAngle = -this.maxTilt * speedRatio * 0.5;
       } else {
         // No significant movement - return to level
         this.targetTiltAngle = 0;
       }
       
-      // Smoothly interpolate current tilt towards target tilt
+      // Smoothly interpolate to target tilt
       const tiltDifference = this.targetTiltAngle - this.tiltAngle;
       this.tiltAngle += tiltDifference * this.tiltSpeed * deltaTime * 60;
       
     } else {
-      // When landing, on helipad, or on lake - smoothly return to level
+      // When landing or stationary - return to level quickly
       this.targetTiltAngle = 0;
       const tiltDifference = this.targetTiltAngle - this.tiltAngle;
-      this.tiltAngle += tiltDifference * this.tiltSpeed * 2 * deltaTime * 60; // Faster leveling when landing
+      this.tiltAngle += tiltDifference * this.tiltSpeed * 2 * deltaTime * 60;
     }
 
-    // Movement input handling
+    // Handle movement input during flight
     if (!this.isonHelipad && !this.isOnLake && !this.isTakingOff) {
         if (this.scene.activeKeys['KeyW']) {
             const accel = this.acceleration * deltaTime * 60;
@@ -422,33 +442,35 @@ export class MyHeli extends CGFobject {
       this.position[2] += this.velocity[2] * deltaTime * 60;
     }
     
-    // Natural deceleration
+    // Apply natural deceleration when no input
     if (!this.scene.activeKeys['KeyW'] && !this.scene.activeKeys['KeyS']) {
       this.velocity[0] *= 0.98;
       this.velocity[2] *= 0.98;
     }
     
-    // Occasional drips when bucket is full but not actively dripping
+    // Occasional water drips when bucket is full
     if (this.bucketFull && !this.isDripping && Math.random() < 0.01) {
         this.createDrip();
     }
 
-    // Update water drops
+    // Update all active water drops
     for (let i = this.waterDrops.length - 1; i >= 0; i--) {
-        this.waterDrops[i].update(deltaTime * 1000); // Convert to milliseconds
+        this.waterDrops[i].update(deltaTime * 1000);
         if (!this.waterDrops[i].isActive()) {
             this.waterDrops.splice(i, 1);
         }
     }
   }
 
-  // Legacy method for basic dripping (keep for compatibility)
+  /**
+   * Create basic water drips (for continuous leaking effect)
+   */
   createDrip() {
     if (!this.bucketFull) return;
     
     const numDrops = 2 + Math.floor(Math.random() * 2);
     for (let i = 0; i < numDrops; i++) {
-        const offsetX = (Math.random() - 0.5) * 0.8; // spread
+        const offsetX = (Math.random() - 0.5) * 0.8;
         const offsetZ = (Math.random() - 0.5) * 0.8;
         
         const drop = new MyWaterDrop(
@@ -456,15 +478,15 @@ export class MyHeli extends CGFobject {
             this.position[0] + offsetX,
             this.position[1] - 2 - (1 - this.bucketHeight) * 5,
             this.position[2] + offsetZ,
-            this.firesArray, // Pass fires array
-            3.0 // Scene scale factor
+            this.firesArray,
+            3.0
         );
         
         this.waterDrops.push(drop);
     }
   }
 
-  // Movement methods
+  // Movement control methods
   turn(v) {
       if (!this.isonHelipad && !this.isOnLake && !this.isTakingOff) {
           this.angle += v;
@@ -524,7 +546,9 @@ export class MyHeli extends CGFobject {
       }
   }
 
-  // takeoff logic with consistent bucket behavior
+  /**
+   * Initiate takeoff sequence from current position
+   */
   takeOff() {
       if (this.isonHelipad) {
           // Taking off from helipad
@@ -532,24 +556,26 @@ export class MyHeli extends CGFobject {
           this.isTakingOff = true;
           this.isonHelipad = false;
           this.targetAltitude = this.cruiseAltitude;
-          this.bucketDeployed = false; // Start with bucket retracted
+          this.bucketDeployed = false;
           this.speed = 0;
           this.targetTiltAngle = 0;
       }
       else if (this.isOnLake && this.bucketFull) {
-          // Taking off from lake
+          // Taking off from lake with water
           this.tiltAngle = 0;
           this.isTakingOff = true;
           this.isOnLake = false;
-          this.isFillingBucket = false; // Stop any ongoing filling
+          this.isFillingBucket = false;
           this.targetAltitude = this.cruiseAltitude;
-          this.bucketDeployed = true; // Keep bucket deployed initially
+          this.bucketDeployed = true;
           this.speed = 0;
           this.targetTiltAngle = 0;
       }
   }
 
-  // landing logic with intelligent destination selection
+  /**
+   * Initiate landing sequence to appropriate destination
+   */
   land() {
       if (!this.bucketFull && !this.isOverLake && !this.isonHelipad && !this.isOnLake) {
           this.flyToHelipad();
@@ -561,17 +587,22 @@ export class MyHeli extends CGFobject {
       }
   }
 
+  /**
+   * Navigate to lake for water collection
+   */
   flyToFillBucket() {
     if (!this.isonHelipad && !this.isLanding && !this.bucketFull) {
       this.isLanding = true;
       this.targetAltitude = this.lakePosition.y + this.lakeHoverHeight;
       this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z];
       this.speed *= 0.5;
-      this.bucketDeployed = true; 
-      console.log("Flying to lake to fill bucket");
+      this.bucketDeployed = true;
     }
   }
 
+  /**
+   * Navigate back to helipad
+   */
   flyToHelipad() {
     if (!this.isonHelipad && !this.isLanding && !this.bucketFull) {
       this.isLanding = true;
@@ -579,10 +610,12 @@ export class MyHeli extends CGFobject {
       this.targetPosition = [...this.initPosition];
       this.speed *= 0.5;
       this.targetRotorSpeed = 0.3;
-      console.log("Flying to helipad");
     }
   }
 
+  /**
+   * Reset helicopter to initial position and state
+   */
   resetPosition() {
       this.position = [...this.initPosition];
       this.altitude = this.initPosition[1];
@@ -591,7 +624,7 @@ export class MyHeli extends CGFobject {
       this.speed = 0;
       this.tiltAngle = 0;
       
-      // Reset all states
+      // Reset all operational states
       this.isonHelipad = true;
       this.isOnLake = false;
       this.isLanding = false;
@@ -610,11 +643,12 @@ export class MyHeli extends CGFobject {
       // Stop rotors
       this.rotorSpeed = 0;
       this.targetRotorSpeed = 0;
-      
-      console.log("Helicopter reset to helipad");
   }
 
-  // Utility methods
+  /**
+   * Check if helicopter is over the lake area
+   * @returns {boolean} True if over lake
+   */
   checkIfOverLake() {
     const distanceToLake = Math.sqrt(
       Math.pow(this.position[0] - this.lakePosition.x, 2) +
@@ -624,6 +658,10 @@ export class MyHeli extends CGFobject {
     return this.isOverLake;
   }
 
+  /**
+   * Check if helicopter is at helipad position
+   * @returns {boolean} True if at helipad
+   */
   checkAtHelipad() {
     const distance = Math.sqrt(
       Math.pow(this.position[0] - this.initPosition[0], 2) +
@@ -632,7 +670,10 @@ export class MyHeli extends CGFobject {
     return distance <= 3;
   }
 
-  // Get current helicopter status with fire fighting info
+  /**
+   * Get comprehensive helicopter status for external systems
+   * @returns {object} Status object with current helicopter state
+   */
   getStatus() {
     return {
       position: this.position,
@@ -647,6 +688,9 @@ export class MyHeli extends CGFobject {
     };
   }
 
+  /**
+   * Initialize textures for helicopter components
+   */
   initTextures() {
     this.bodyTexture = new CGFtexture(this.scene, 'images/heli_body.png');
     this.bodyDoorTexture = new CGFtexture(this.scene, 'images/heli_body2.png');
@@ -656,8 +700,11 @@ export class MyHeli extends CGFobject {
     this.rotorTexture = new CGFtexture(this.scene, 'images/carbon_fiber.png');
   }
 
+  /**
+   * Initialize materials for different helicopter components
+   */
   initMaterials() {
-    // Door Material
+    // Door material
     this.heliMatDoor = new CGFappearance(this.scene);
     this.heliMatDoor.setTexture(this.bodyDoorTexture);
     this.heliMatDoor.setTextureWrap('REPEAT', 'REPEAT');
@@ -666,7 +713,7 @@ export class MyHeli extends CGFobject {
     this.heliMatDoor.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMatDoor.setShininess(30);
 
-    // Body Material
+    // Main body material
     this.heliMat = new CGFappearance(this.scene);
     this.heliMat.setTexture(this.bodyTexture);
     this.heliMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -675,7 +722,7 @@ export class MyHeli extends CGFobject {
     this.heliMat.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMat.setShininess(30);
 
-    // Body Material 3
+    // Secondary body material
     this.heliMat3 = new CGFappearance(this.scene);
     this.heliMat3.setTexture(this.bodyTexture3);
     this.heliMat3.setTextureWrap('REPEAT', 'REPEAT');
@@ -684,7 +731,7 @@ export class MyHeli extends CGFobject {
     this.heliMat3.setSpecular(0.3, 0.3, 0.3, 1);
     this.heliMat3.setShininess(30);
 
-    // Cockpit Glass Material
+    // Cockpit glass material
     this.glassMat = new CGFappearance(this.scene);
     this.glassMat.setTexture(this.glassTexture);
     this.glassMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -693,7 +740,7 @@ export class MyHeli extends CGFobject {
     this.glassMat.setSpecular(1.0, 1.0, 1.0, 0.5); 
     this.glassMat.setShininess(150);
 
-    // Metal Material
+    // Metal components material
     this.metalMat = new CGFappearance(this.scene);
     this.metalMat.setTexture(this.metalTexture);
     this.metalMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -702,7 +749,7 @@ export class MyHeli extends CGFobject {
     this.metalMat.setSpecular(0.9, 0.9, 0.9, 1);
     this.metalMat.setShininess(100);
 
-    // Rotor Material
+    // Rotor blades material
     this.rotorMat = new CGFappearance(this.scene);
     this.rotorMat.setTexture(this.rotorTexture);
     this.rotorMat.setTextureWrap('REPEAT', 'REPEAT');
@@ -712,10 +759,13 @@ export class MyHeli extends CGFobject {
     this.rotorMat.setShininess(10);
   }
 
+  /**
+   * Render the complete helicopter with all components
+   */
   display() {
     const s = this.scene;
     
-    // Apply helicopter transformations
+    // Apply main helicopter transformations
     s.pushMatrix();
       s.translate(
         this.position[0], 
@@ -725,7 +775,7 @@ export class MyHeli extends CGFobject {
       s.rotate(this.angle, 0, 1, 0);
       s.rotate(this.tiltAngle, 1, 0, 0);
 
-    // Main body
+    // Main fuselage body
     s.pushMatrix();
       s.translate(0, 20.2, 0);
       s.scale(1.4, 1, 4);
@@ -733,6 +783,7 @@ export class MyHeli extends CGFobject {
       this.body.display();
     s.popMatrix();
 
+    // Secondary body section with doors
     s.pushMatrix();
       s.translate(0, 20.5, -0.4);
       s.scale(1.4, 1.3, 3.8);
@@ -740,7 +791,7 @@ export class MyHeli extends CGFobject {
       this.body.display();
     s.popMatrix();
 
-    // Cockpit (glass)
+    // Cockpit (transparent glass)
     s.pushMatrix();
       s.translate(0, 20.5, 2);
       s.scale(1, 1, 1.9);
@@ -764,7 +815,7 @@ export class MyHeli extends CGFobject {
       this.mainRotor.display();
     s.popMatrix();
 
-    // Main rotor blades (4 blades) 
+    // Main rotor blades (4 blades with rotation)
     for (let i = 0; i < 4; i++) {
       s.pushMatrix();
         s.translate(0, 22.6, 0);
@@ -794,7 +845,7 @@ export class MyHeli extends CGFobject {
       this.tailRotorHub.display();
     s.popMatrix();
 
-    // Tail rotor blades (2 blades)
+    // Tail rotor blades (2 blades with rotation)
     for (let i = 0; i < 2; i++) {
       s.pushMatrix();
         s.translate(0.6, 21.4, -10.2); 
@@ -806,7 +857,7 @@ export class MyHeli extends CGFobject {
       s.popMatrix();
     }
 
-    // Landing skids
+    // Landing skids (main skid rails)
     s.pushMatrix();
       s.translate(0.8, 18.9, -0.4);
       s.rotate(Math.PI/2, 1, 0, 0);
@@ -823,7 +874,7 @@ export class MyHeli extends CGFobject {
       this.skidSupport.display();
     s.popMatrix();
     
-    // right skid support
+    // Landing skid supports (right side)
     s.pushMatrix();
       s.translate(-0.6, 19, 1.2);
       s.rotate(Math.PI, 1, Math.PI, 0);
@@ -840,7 +891,7 @@ export class MyHeli extends CGFobject {
       this.skidSupport.display();
     s.popMatrix();
 
-    // left skid support
+    // Landing skid supports (left side)
     s.pushMatrix();
       s.translate(0.5, 19, 1.2);
       s.rotate(Math.PI, 1, -Math.PI, 0);
@@ -857,30 +908,30 @@ export class MyHeli extends CGFobject {
       this.skidSupport.display();
     s.popMatrix();
 
+    // Water bucket and rope system (only when deployed)
+    if (this.bucketHeight > 0) {
+      // Water bucket
+      s.pushMatrix();
+        s.translate(0, 18 - (1 - this.bucketHeight) * 5, 0);
+        s.rotate(Math.PI/2, 1, 0, 0);
+        this.heliMat.apply();
+        this.bucket.display();
+      s.popMatrix();
+
+      // Suspension rope
+      s.pushMatrix();
+        s.translate(0, 18.5 - (1 - this.bucketHeight) * 2.5, 0);
+        s.scale(0.05, this.bucketHeight * 2, 0.05);
+        this.metalMat.apply();
+        this.rope.display();
+      s.popMatrix();
+    }
+
+    s.popMatrix();  
     
-      if (this.bucketHeight > 0) {
-        s.pushMatrix();
-          s.translate(0, 18 - (1 - this.bucketHeight) * 5, 0);
-          s.rotate(Math.PI/2, 1, 0, 0);
-          this.heliMat.apply();
-          this.bucket.display();
-        s.popMatrix();
-
-        // Rope - only show if bucket is deployed
-        s.pushMatrix();
-          s.translate(0, 18.5 - (1 - this.bucketHeight) * 2.5, 0);
-          s.scale(0.05, this.bucketHeight * 2, 0.05);
-          this.metalMat.apply();
-          this.rope.display();
-        s.popMatrix();
-      }
-
-      s.popMatrix();  
-      
-      // Water drops display
-      for (let drop of this.waterDrops) {
-          drop.display();
-      }
-      
+    // Render all active water drops
+    for (let drop of this.waterDrops) {
+        drop.display();
+    }
   }
 }

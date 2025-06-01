@@ -17,12 +17,18 @@ export class MyFire extends CGFobject {
         this.extinguishStartTime = 0;       // When extinguishing started
         this.smokeEmissionTime = 1000;      // Duration of smoke emission after extinguishing
         
-        // CONTINUOUS INTENSITY REDUCTION SYSTEM
+        // CONTINUOUS INTENSITY REDUCTION SYSTEM WITH DELAY
         this.baseIntensity = intensity;     // Original base intensity (doesn't change)
         this.currentVisualIntensity = intensity; // Current visual intensity (changes with water)
-        this.waterReductionRate = 0.4;      // How fast water reduces intensity (per second)
-        this.recoveryRate = 0.1;            // How fast fire recovers when water stops (per second)
+        this.waterReductionRate = 0.5;      // How fast water reduces intensity (per second) - slightly faster
+        this.recoveryRate = 0.05;           // How fast fire recovers when water stops (per second) - slower
         this.minIntensity = 0.1;            // Minimum intensity before extinguishing
+        
+        // WATER DELAY SYSTEM
+        this.waterDelayDuration = 1000;     // Delay before water starts affecting fire (1 second)
+        this.isWaterDropping = false;       // Current water dropping state
+        this.waterStartTime = 0;            // When water started dropping
+        this.hasWaterDelayPassed = false;   // Whether the delay period has passed
         
         // Create flame components with different sizes - more flames, more realistic
         this.flames = [];
@@ -132,15 +138,39 @@ export class MyFire extends CGFobject {
     }
     
     /**
-     * Update the continuous intensity based on water dropping state
+     * Update the continuous intensity based on water dropping state with delay
      */
     updateIntensityFromWater(deltaTime, isWaterDropping) {
         if (this.isExtinguished) return;
         
         const deltaSeconds = deltaTime * 0.001; // Convert to seconds
         
-        if (isWaterDropping) {
-            // Water is dropping - reduce intensity
+        // Handle water dropping state changes
+        if (isWaterDropping && !this.isWaterDropping) {
+            // Water just started dropping
+            this.isWaterDropping = true;
+            this.waterStartTime = Date.now();
+            this.hasWaterDelayPassed = false;
+            console.log("💧 Water started dropping - delay period begins");
+        } else if (!isWaterDropping && this.isWaterDropping) {
+            // Water just stopped dropping
+            this.isWaterDropping = false;
+            this.hasWaterDelayPassed = false;
+            console.log("💧 Water stopped dropping - effects halted");
+        }
+        
+        // Update delay status
+        if (this.isWaterDropping && !this.hasWaterDelayPassed) {
+            const elapsedTime = Date.now() - this.waterStartTime;
+            if (elapsedTime >= this.waterDelayDuration) {
+                this.hasWaterDelayPassed = true;
+                console.log("🔥💧 Water delay passed - fire reduction begins!");
+            }
+        }
+        
+        // Apply effects based on current state
+        if (this.isWaterDropping && this.hasWaterDelayPassed) {
+            // Water is dropping and delay has passed - reduce intensity
             this.currentVisualIntensity -= this.waterReductionRate * deltaSeconds;
             this.currentVisualIntensity = Math.max(this.minIntensity, this.currentVisualIntensity);
             
@@ -148,13 +178,14 @@ export class MyFire extends CGFobject {
             if (this.currentVisualIntensity <= this.minIntensity) {
                 this.currentVisualIntensity = 0;
             }
-        } else {
+        } else if (!this.isWaterDropping) {
             // Water stopped - very slow recovery (fire tries to grow back)
             if (this.currentVisualIntensity > 0 && this.currentVisualIntensity < this.baseIntensity) {
                 this.currentVisualIntensity += this.recoveryRate * deltaSeconds;
                 this.currentVisualIntensity = Math.min(this.baseIntensity, this.currentVisualIntensity);
             }
         }
+        // If water is dropping but delay hasn't passed, no intensity change occurs
     }
     
     // FIRE EXTINGUISHING METHODS
@@ -295,6 +326,11 @@ export class MyFire extends CGFobject {
         // Draw flames (if not completely extinguished)
         if (visibilityFactor > 0.1) {
             this.drawFlames(visibilityFactor);
+        }
+        
+        // Draw water delay effect (steaming/sizzling during delay period)
+        if (this.isWaterDropping && !this.hasWaterDelayPassed) {
+            this.drawWaterDelayEffect();
         }
         
         // Draw embers/sparks or smoke
@@ -476,6 +512,47 @@ export class MyFire extends CGFobject {
             s.scale(pulse * combinedFactor, pulse * combinedFactor, pulse * combinedFactor);
             
             ember.cylinder.display();
+            s.popMatrix();
+        }
+    }
+    
+    drawWaterDelayEffect() {
+        const s = this.scene;
+        
+        // Calculate delay progress (0 to 1)
+        const elapsedTime = Date.now() - this.waterStartTime;
+        const delayProgress = Math.min(elapsedTime / this.waterDelayDuration, 1.0);
+        
+        // Create steam effect during delay period
+        if (this.smokeMaterial) {
+            this.smokeMaterial.apply();
+        }
+        
+        // Draw small steam puffs to indicate water is hitting the fire
+        const numSteamPuffs = 4;
+        for (let i = 0; i < numSteamPuffs; i++) {
+            const angle = (Math.PI * 2 * i) / numSteamPuffs;
+            const radius = 0.5 + Math.random() * 0.3;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = 0.2 + Math.random() * 0.5;
+            
+            s.pushMatrix();
+            s.translate(x, y, z);
+            
+            // Pulsing effect to show water impact
+            const pulse = Math.sin(this.time * 8 + i) * 0.3 + 0.7;
+            const steamScale = 0.1 * pulse * delayProgress; // Grow as delay progresses
+            s.scale(steamScale, steamScale * 2, steamScale);
+            
+            // Slight rotation
+            s.rotate(this.time * 2 + i, 1, 1, 0);
+            
+            // Use ember cylinders for steam effect
+            if (this.embers[i] && this.embers[i].cylinder) {
+                this.embers[i].cylinder.display();
+            }
+            
             s.popMatrix();
         }
     }

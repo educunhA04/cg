@@ -325,7 +325,7 @@ export class MyScene extends CGFscene {
         }
     }
     
-    console.log(`=== SUCCESSFULLY CREATED ${this.fires.length} FIRES (Starting intensity: ${this.baseFireIntensity}) ===`);
+    console.log(`=== SUCCESSFULLY CREATED ${this.fires.length} FIRES (Starting intensity: ${this.baseFireIntensity} - Requires 2 water drops to extinguish) ===`);
     
     // Enhanced verification
     console.log("Final fires array positions:");
@@ -617,7 +617,13 @@ export class MyScene extends CGFscene {
       if (this.fireDebugCounter % 180 === 0) { // Every 3 seconds now
         const activeFires = this.fires.filter(f => f && f.fire && !f.fire.isExtinguished).length;
         const extinguishingFires = this.fires.filter(f => f && f.fire && f.fire.isExtinguished).length;
-        console.log(`🔥 Fire Status: ${activeFires} active, ${extinguishingFires} extinguishing, ${this.extinguishedFires.length} extinguished`);
+        const waterDropping = this.isHelicopterDroppingWater();
+        const firesWithDelay = this.fires.filter(f => f && f.fire && f.fire.isWaterDropping && !f.fire.hasWaterDelayPassed).length;
+        
+        console.log(`🔥 Fire Status: ${activeFires} active, ${extinguishingFires} extinguishing, ${this.extinguishedFires.length} removed`);
+        if (waterDropping) {
+          console.log(`💧 Water dropping: ${firesWithDelay} fires in delay period`);
+        }
       }
       
       // Store current OpenGL state

@@ -13,6 +13,8 @@ export class MyBuilding extends CGFobject {
    * @param {CGFtexture} doorTexture
    * @param {CGFtexture} signTexture   
    * @param {CGFtexture} helipadTexture  
+   * @param {CGFtexture} helipadUpTexture
+   * @param {CGFtexture} helipadDownTexture
    * @param {CGFtexture} wallMapTexture  
    * @param {number[]} color             
    */
@@ -25,6 +27,8 @@ export class MyBuilding extends CGFobject {
     doorTexture,
     signTexture,
     helipadTexture,
+    helipadUpTexture,
+    helipadDownTexture,
     wallMapTexture,
     color = [0.9, 0.9, 0.9, 1]
   ) {
@@ -40,11 +44,19 @@ export class MyBuilding extends CGFobject {
     this.doorTexture    = doorTexture;
     this.signTexture    = signTexture;
     this.helipadTexture = helipadTexture;
+    this.helipadUpTexture = helipadUpTexture;
+    this.helipadDownTexture = helipadDownTexture;
     this.wallMapTexture = wallMapTexture;
     this.color          = color;
 
+    // Helipad animation state
+    this.time = 0;
+    this.helicopterState = 'idle'; // 'idle', 'takingOff', 'landing'
+    this.textureBlinkSpeed = 0.003; // Texture blink frequency
+    this.lightPulseSpeed = 0.004;   // Light pulse frequency
+
     // derived dimensions
-    const sideToCentralRatio = 0.6; // Use 0.6 or adjust as needed (0.5 = half, 0.75 = 75%)
+    const sideToCentralRatio = 0.6;
     this.centralWidth = totalWidth / (1 + 2 * sideToCentralRatio);
     this.sideWidth = this.centralWidth * sideToCentralRatio;
 
@@ -57,6 +69,9 @@ export class MyBuilding extends CGFobject {
     this.cube       = new MyCube(scene);
     this.circle     = new MyCircle(scene, 64);
 
+    // Corner light objects (small cubes)
+    this.cornerLight = new MyCube(scene);
+
     this.initializeMaterials();
   }
 
@@ -67,7 +82,6 @@ export class MyBuilding extends CGFobject {
 
     // Try to import and use CGFshader
     try {
-      // Attempt to access CGFshader from the CGF library
       const CGFModule = window.CGF || {};
       const CGFshader = CGFModule.CGFshader;
       
@@ -88,7 +102,6 @@ export class MyBuilding extends CGFobject {
     this.wallMat = new CGFappearance(this.scene);
     
     if (this.useShader && this.wallShader) {
-      // Use brick shader
       try {
         this.wallMat.setShader(this.wallShader);
         this.wallMat.setTexture(this.wallMapTexture);
@@ -102,7 +115,7 @@ export class MyBuilding extends CGFobject {
       this.setupBasicMaterial();
     }
 
-    // helipad material
+    // Helipad materials for different states
     this.helipadMat = new CGFappearance(this.scene);
     this.helipadMat.setAmbient(1, 1, 1, 1);
     this.helipadMat.setDiffuse(1, 1, 1, 1);
@@ -110,6 +123,37 @@ export class MyBuilding extends CGFobject {
     this.helipadMat.setShininess(10);
     this.helipadMat.setTexture(this.helipadTexture);
     this.helipadMat.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
+
+    this.helipadUpMat = new CGFappearance(this.scene);
+    this.helipadUpMat.setAmbient(1, 1, 1, 1);
+    this.helipadUpMat.setDiffuse(1, 1, 1, 1);
+    this.helipadUpMat.setSpecular(0.1, 0.1, 0.1, 1);
+    this.helipadUpMat.setShininess(10);
+    this.helipadUpMat.setTexture(this.helipadUpTexture);
+    this.helipadUpMat.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
+
+    this.helipadDownMat = new CGFappearance(this.scene);
+    this.helipadDownMat.setAmbient(1, 1, 1, 1);
+    this.helipadDownMat.setDiffuse(1, 1, 1, 1);
+    this.helipadDownMat.setSpecular(0.1, 0.1, 0.1, 1);
+    this.helipadDownMat.setShininess(10);
+    this.helipadDownMat.setTexture(this.helipadDownTexture);
+    this.helipadDownMat.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
+
+    // Corner light materials
+    this.lightOffMat = new CGFappearance(this.scene);
+    this.lightOffMat.setAmbient(0.2, 0.2, 0.2, 1);
+    this.lightOffMat.setDiffuse(0.3, 0.3, 0.3, 1);
+    this.lightOffMat.setSpecular(0.1, 0.1, 0.1, 1);
+    this.lightOffMat.setShininess(10);
+    this.lightOffMat.setEmission(0, 0, 0, 1); // No emission when off
+
+    this.lightOnMat = new CGFappearance(this.scene);
+    this.lightOnMat.setAmbient(1, 0.2, 0.2, 1);
+    this.lightOnMat.setDiffuse(1, 0.4, 0.4, 1);
+    this.lightOnMat.setSpecular(1, 0.6, 0.6, 1);
+    this.lightOnMat.setShininess(50);
+    // Emission will be set dynamically based on pulse
   }
 
   setupBasicMaterial() {
@@ -124,12 +168,94 @@ export class MyBuilding extends CGFobject {
     }
   }
 
+  /**
+   * Update method to receive helicopter state and time for animations
+   * @param {number} deltaTime - Time elapsed since last update
+   * @param {string} helicopterState - Current helicopter state ('idle', 'takingOff', 'landing')
+   */
+  update(deltaTime, helicopterState = 'idle') {
+    this.time += deltaTime;
+    this.helicopterState = helicopterState;
+  }
+
   getHelipadPosition() {
     return {
       x: 0, // Central module is always at x=0
       y: this.centralFloors * this.floorH + 0.05, // Roof position
       z: 0  // Centered in depth
     };
+  }
+
+  /**
+   * Get the appropriate helipad material based on current state and time
+   */
+  getCurrentHelipadMaterial() {
+    if (this.helicopterState === 'idle') {
+      return this.helipadMat;
+    }
+    
+    // Calculate blink effect
+    const blinkPhase = Math.sin(this.time * this.textureBlinkSpeed);
+    const useAlternateTexture = blinkPhase > 0;
+    
+    if (this.helicopterState === 'takingOff') {
+      return useAlternateTexture ? this.helipadUpMat : this.helipadMat;
+    } else if (this.helicopterState === 'landing') {
+      return useAlternateTexture ? this.helipadDownMat : this.helipadMat;
+    }
+    
+    return this.helipadMat;
+  }
+
+  /**
+   * Get the corner light material with pulsating emission
+   */
+  getCornerLightMaterial() {
+    if (this.helicopterState === 'idle') {
+      return this.lightOffMat;
+    }
+    
+    // Calculate sinusoidal pulse for emission
+    const pulseIntensity = (Math.sin(this.time * this.lightPulseSpeed) + 1) * 0.5; // 0 to 1
+    const emissionIntensity = 0.3 + pulseIntensity * 0.7; // 0.3 to 1.0
+    
+    // Update emission properties
+    this.lightOnMat.setEmission(
+      emissionIntensity, 
+      emissionIntensity * 0.2, 
+      emissionIntensity * 0.2, 
+      1
+    );
+    
+    return this.lightOnMat;
+  }
+
+  /**
+   * Display corner lights around the helipad
+   */
+  displayCornerLights(xOff, roofY) {
+    const s = this.scene;
+    const helipadRadius = this.centralDepth * 0.6 * 0.5; // Half the helipad diameter
+    const lightSize = 0.15;
+    const lightHeight = 0.1;
+    
+    const cornerPositions = [
+      { x: helipadRadius * 0.7, z: helipadRadius * 0.7 },   // Front-right
+      { x: -helipadRadius * 0.7, z: helipadRadius * 0.7 },  // Front-left
+      { x: helipadRadius * 0.7, z: -helipadRadius * 0.7 },  // Back-right
+      { x: -helipadRadius * 0.7, z: -helipadRadius * 0.7 }  // Back-left
+    ];
+    
+    const lightMaterial = this.getCornerLightMaterial();
+    
+    for (const pos of cornerPositions) {
+      s.pushMatrix();
+        s.translate(xOff + pos.x, roofY + lightHeight/2, pos.z);
+        s.scale(lightSize, lightHeight, lightSize);
+        lightMaterial.apply();
+        this.cornerLight.display();
+      s.popMatrix();
+    }
   }
 
   display() {
@@ -171,7 +297,6 @@ export class MyBuilding extends CGFobject {
         });
       } catch (error) {
         console.warn('Failed to set shader uniforms:', error);
-        // Disable shader for future frames if it keeps failing
         this.useShader = false;
       }
     }
@@ -221,15 +346,22 @@ export class MyBuilding extends CGFobject {
         this.windowQuad.appearance.setTexture(this.windowTexture);
       s.popMatrix();
 
-      // helipad
+      // Enhanced helipad with dynamic texture
       const roofY = floors*this.floorH + 0.05;
       s.pushMatrix();
         s.translate(xOff, roofY, 0);
         s.rotate(-Math.PI/2, 1, 0, 0);
         s.scale(depth*0.6, depth*0.6, 1);
-        this.helipadMat.apply();
+        
+        // Apply the appropriate helipad material based on current state
+        const helipadMaterial = this.getCurrentHelipadMaterial();
+        helipadMaterial.apply();
+        
         this.circle.display();
       s.popMatrix();
+
+      // Display corner lights around helipad
+      this.displayCornerLights(xOff, roofY);
     }
   }
 }

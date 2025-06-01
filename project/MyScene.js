@@ -41,6 +41,8 @@ export class MyScene extends CGFscene {
     this.windowTexture  = new CGFtexture(this, "images/window.jpg");
     this.signTexture    = new CGFtexture(this, "images/sign.jpg");
     this.helipadTexture = new CGFtexture(this, "images/helipad.jpg");
+    this.helipadUpTexture = new CGFtexture(this, "images/helipad_up.jpg");
+    this.helipadDownTexture = new CGFtexture(this, "images/helipad_down.jpg");
     this.doorTexture = new CGFtexture(this, "images/door.png");
     this.leavesTexture = new CGFtexture(this, "images/folhas.png");
     this.trunkTexture = new CGFtexture(this, "images/tronco.png");
@@ -82,6 +84,8 @@ export class MyScene extends CGFscene {
       this.doorTexture,      // door texture 
       this.signTexture,      // "BOMBEIROS" sign texture
       this.helipadTexture,   // helipad "H" texture
+      this.helipadUpTexture, // helipad "UP" texture
+      this.helipadDownTexture, // helipad "DOWN" texture
       this.wallMapTexture,   // wall brick texture
       [0.98, 0.5, 0.45, 1.0] // building wall color
     );
@@ -107,6 +111,8 @@ export class MyScene extends CGFscene {
         this.doorTexture,
         this.signTexture,
         this.helipadTexture,
+        this.helipadUpTexture,
+        this.helipadDownTexture,
         this.wallMapTexture,
         [0.98, 0.5, 0.45, 1.0]
       );
@@ -420,6 +426,17 @@ export class MyScene extends CGFscene {
     );
   }
 
+  /**
+   * Determine current helicopter state for helipad signaling
+   */
+  getHelicopterState() {
+    if (!this.heli) return 'idle';
+    
+    if (this.heli.isTakingOff) return 'takingOff';
+    if (this.heli.isLanding) return 'landing';
+    return 'idle';
+  }
+
   update(t) {
     if (!this.lastUpdateTime) {
       this.lastUpdateTime = t;
@@ -431,6 +448,12 @@ export class MyScene extends CGFscene {
     // Update water shader timeFactor
     if (this.showLake && this.lake) {
       this.lake.update(deltaTime);
+    }
+
+    // Update building with helicopter state for helipad signaling
+    if (this.showBuilding && this.building) {
+      const helicopterState = this.getHelicopterState();
+      this.building.update(deltaTime, helicopterState);
     }
 
     // Update fire animation - ENHANCED

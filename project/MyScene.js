@@ -178,44 +178,9 @@ export class MyScene extends CGFscene {
     this.init_keys(); // keyboard listeners
   }
 
-  // NEW METHOD: Decrease fire intensity when water is thrown
-  decreaseFireIntensity() {
-    if (!this.fires || this.fires.length === 0) {
-        console.log("No fires to affect with water");
-        return;
-    }
-
-    let extinguishedCount = 0;
-    console.log("💧🔥 Water thrown! Decreasing fire intensity...");
-
-    for (let fireObj of this.fires) {
-        if (fireObj && fireObj.fire && !fireObj.fire.isExtinguished) {
-            // Decrease fire intensity by 1
-            fireObj.intensity = Math.max(0, fireObj.intensity - 1);
-            
-            console.log(`Fire ${fireObj.id}: Intensity reduced to ${fireObj.intensity}`);
-            
-            // If intensity reaches 0 or below, extinguish the fire
-            if (fireObj.intensity <= 0) {
-                fireObj.fire.extinguish();
-                extinguishedCount++;
-                console.log(`🔥➡️💨 Fire ${fireObj.id} extinguished! (Intensity: ${fireObj.intensity})`);
-            } else {
-                // Update the fire's visual intensity
-                fireObj.fire.setIntensity(fireObj.intensity);
-            }
-        }
-    }
-
-    if (extinguishedCount > 0) {
-        console.log(`🚁💧 ${extinguishedCount} fires extinguished by water drop!`);
-        
-        // Check if all fires are extinguished
-        const remainingFires = this.fires.filter(f => f && f.fire && !f.fire.isExtinguished);
-        if (remainingFires.length === 0) {
-            console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
-        }
-    }
+  // METHOD: Check if helicopter is actively dropping water
+  isHelicopterDroppingWater() {
+    return this.heli && this.heli.isDripping;
   }
 
   // COMPLETELY REWRITTEN FIRE GENERATION METHOD WITH FIRE FIGHTING SUPPORT
@@ -369,26 +334,57 @@ export class MyScene extends CGFscene {
     });
   }
 
-  // Enhanced fire management - remove extinguished fires
+  // Enhanced fire management - handle continuous water effects and remove extinguished fires
   updateFires(deltaTime) {
     if (!this.fires || this.fires.length === 0) return;
 
-    // Update all fires
+    const isWaterDropping = this.isHelicopterDroppingWater();
+    let extinguishedCount = 0;
+
+    // Update all fires with current water dropping state
     for (let fireObj of this.fires) {
       if (fireObj && fireObj.fire) {
-        fireObj.fire.update(deltaTime);
+        // Update fire with water dropping state
+        fireObj.fire.update(deltaTime, isWaterDropping);
+        
+        // Check if fire's intensity has decreased enough to reduce the integer intensity
+        const currentVisualIntensity = fireObj.fire.getCurrentVisualIntensity();
+        const targetIntensity = Math.floor(currentVisualIntensity);
+        
+        if (targetIntensity < fireObj.intensity) {
+          fireObj.intensity = targetIntensity;
+          console.log(`🔥💧 Fire ${fireObj.id}: Intensity reduced to ${fireObj.intensity}`);
+          
+          // If intensity reaches 0, extinguish the fire
+          if (fireObj.intensity <= 0) {
+            fireObj.fire.extinguish();
+            extinguishedCount++;
+            console.log(`🔥➡️💨 Fire ${fireObj.id} extinguished! (Final intensity: ${fireObj.intensity})`);
+          }
+        }
       }
     }
 
-    // Remove completely extinguished fires
+    // Log when fires are extinguished
+    if (extinguishedCount > 0) {
+      console.log(`🚁💧 ${extinguishedCount} fires extinguished by water effects!`);
+      
+      // Check if all fires are extinguished
+      const remainingActiveFires = this.fires.filter(f => f && f.fire && !f.fire.isExtinguished);
+      if (remainingActiveFires.length === 0) {
+        console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
+      }
+    }
+
+    // Remove completely extinguished fires (after fade-out animation)
     const activeFires = [];
-    const extinguishedCount = this.fires.length;
+    const removedCount = this.fires.length;
     
     for (let fireObj of this.fires) {
       if (fireObj && fireObj.fire) {
         if (fireObj.fire.canBeRemoved()) {
           // Fire is completely extinguished and can be removed
-          console.log(`🔥❌ Removing extinguished fire ${fireObj.id}`);
+          console.log(`🔥❌ Removing extinguished fire ${fireObj.id} after fade-out`);
           this.extinguishedFires.push({
             id: fireObj.id,
             position: fireObj.position,
@@ -404,18 +400,13 @@ export class MyScene extends CGFscene {
     // Update fires array
     this.fires = activeFires;
 
-    // Log fire fighting statistics
-    const newExtinguishedCount = extinguishedCount - this.fires.length;
-    if (newExtinguishedCount > 0) {
+    // Log removal statistics
+    const newlyRemovedCount = removedCount - this.fires.length;
+    if (newlyRemovedCount > 0) {
       console.log(`🚁💧 Fire Fighting Statistics:`);
       console.log(`  - Active fires: ${this.fires.length}`);
-      console.log(`  - Total extinguished: ${this.extinguishedFires.length}`);
-      console.log(`  - Just extinguished: ${newExtinguishedCount}`);
-      
-      // Check if all fires are extinguished
-      if (this.fires.length === 0) {
-        console.log("🎉🚁 ALL FIRES EXTINGUISHED! Mission Complete!");
-      }
+      console.log(`  - Total removed: ${this.extinguishedFires.length}`);
+      console.log(`  - Just removed: ${newlyRemovedCount}`);
     }
   }
 
@@ -513,12 +504,10 @@ export class MyScene extends CGFscene {
       // Reset position
       if (this.activeKeys['KeyR']) this.heli.resetPosition();
       
-      // Enhanced water dropping with fire intensity decrease
+      // Water dropping (no longer calls decreaseFireIntensity - handled continuously)
       if (this.activeKeys['KeyO'] && !this.lastKeyOPressed) {
         if (this.heli.bucketFull) {
           this.heli.dropWater();
-          // Decrease fire intensity each time water is thrown
-          this.decreaseFireIntensity();
         }
       }
       this.lastKeyOPressed = this.activeKeys['KeyO'] || false;

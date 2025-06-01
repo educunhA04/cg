@@ -9,13 +9,20 @@ export class MyFire extends CGFobject {
         this.intensity = intensity;
         this.time = 0;
         
-        // SIMPLIFIED FIRE EXTINGUISHING SYSTEM
+        // CONTINUOUS WATER EFFECT SYSTEM
         this.isExtinguished = false;        // Fire extinguishing state
         this.extinguishProgress = 0;        // Extinguishing animation progress (0-1)
         this.extinguishSpeed = 0.02;        // Speed of extinguishing animation
         this.fadeOutDuration = 2000;        // Duration of fade-out in milliseconds
         this.extinguishStartTime = 0;       // When extinguishing started
         this.smokeEmissionTime = 1000;      // Duration of smoke emission after extinguishing
+        
+        // CONTINUOUS INTENSITY REDUCTION SYSTEM
+        this.baseIntensity = intensity;     // Original base intensity (doesn't change)
+        this.currentVisualIntensity = intensity; // Current visual intensity (changes with water)
+        this.waterReductionRate = 0.4;      // How fast water reduces intensity (per second)
+        this.recoveryRate = 0.1;            // How fast fire recovers when water stops (per second)
+        this.minIntensity = 0.1;            // Minimum intensity before extinguishing
         
         // Create flame components with different sizes - more flames, more realistic
         this.flames = [];
@@ -115,7 +122,42 @@ export class MyFire extends CGFobject {
         this.smokeMaterial.setShininess(5.0);
     }
     
-    // SIMPLIFIED FIRE EXTINGUISHING METHODS
+    // CONTINUOUS WATER EFFECT METHODS
+    
+    /**
+     * Get the current visual intensity (used by scene to check for integer reductions)
+     */
+    getCurrentVisualIntensity() {
+        return this.currentVisualIntensity;
+    }
+    
+    /**
+     * Update the continuous intensity based on water dropping state
+     */
+    updateIntensityFromWater(deltaTime, isWaterDropping) {
+        if (this.isExtinguished) return;
+        
+        const deltaSeconds = deltaTime * 0.001; // Convert to seconds
+        
+        if (isWaterDropping) {
+            // Water is dropping - reduce intensity
+            this.currentVisualIntensity -= this.waterReductionRate * deltaSeconds;
+            this.currentVisualIntensity = Math.max(this.minIntensity, this.currentVisualIntensity);
+            
+            // If intensity gets too low, it stays low (doesn't recover immediately)
+            if (this.currentVisualIntensity <= this.minIntensity) {
+                this.currentVisualIntensity = 0;
+            }
+        } else {
+            // Water stopped - very slow recovery (fire tries to grow back)
+            if (this.currentVisualIntensity > 0 && this.currentVisualIntensity < this.baseIntensity) {
+                this.currentVisualIntensity += this.recoveryRate * deltaSeconds;
+                this.currentVisualIntensity = Math.min(this.baseIntensity, this.currentVisualIntensity);
+            }
+        }
+    }
+    
+    // FIRE EXTINGUISHING METHODS
     
     /**
      * Extinguish the fire completely (called from scene when intensity reaches 0)
@@ -190,8 +232,11 @@ export class MyFire extends CGFobject {
         return timeSinceExtinguished < this.smokeEmissionTime;
     }
     
-    update(deltaTime) {
+    update(deltaTime, isWaterDropping = false) {
         this.time += deltaTime * 0.001; // Convert to seconds
+        
+        // Update continuous intensity based on water dropping state
+        this.updateIntensityFromWater(deltaTime, isWaterDropping);
         
         // Update extinguishing progress
         if (this.isExtinguished) {
@@ -205,8 +250,9 @@ export class MyFire extends CGFobject {
             for (let ember of this.embers) {
                 ember.y += ember.speed * deltaTime * 0.012; // Slightly faster rise
                 
-                // Adjust maximum height based on extinguishing state
-                const maxHeight = this.isExtinguished ? 2.0 : 3.5;
+                // Adjust maximum height based on extinguishing state and current intensity
+                let maxHeight = this.isExtinguished ? 2.0 : 3.5;
+                maxHeight *= (this.currentVisualIntensity / this.baseIntensity);
                 
                 if (ember.y > maxHeight) {
                     ember.y = 0.5;
@@ -286,7 +332,10 @@ export class MyFire extends CGFobject {
                 heightVariation *= visibilityFactor;
             }
             
-            const currentHeight = flame.maxHeight * flicker * heightVariation * this.intensity;
+            // Use current visual intensity (affected by water)
+            const effectiveIntensity = this.currentVisualIntensity;
+            
+            const currentHeight = flame.maxHeight * flicker * heightVariation * effectiveIntensity;
             const currentRadius = flame.baseRadius * flicker * 0.85; // Slightly tighter radius variation
             
             // Position variation - greater movement and wider distribution
@@ -307,12 +356,16 @@ export class MyFire extends CGFobject {
             
             // DYNAMIC GRADIENT BASED ON HEIGHT AND TIME
             // Calculate relative height of this specific flame (0 = base, 1 = maximum top)
-            const maxPossibleHeight = 2.2 * this.intensity; // New maximum possible height
+            const maxPossibleHeight = 2.2 * effectiveIntensity; // Use effective intensity
             const baseRelativeHeight = (flame.baseHeight + currentHeight * 0.5) / maxPossibleHeight;
             
             // Temporal variation for more dynamic colors - flames oscillate between tones
             const temporalColorShift = Math.sin(this.time * 2.2 + flame.phase) * 0.18; // Increased variation
             let intensityBoost = Math.sin(this.time * 3.2 + flame.phase * 2) * 0.15 + 0.85; // More variation
+            
+            // Apply water effect reduction to color intensity
+            const waterEffectMultiplier = effectiveIntensity / this.baseIntensity;
+            intensityBoost *= waterEffectMultiplier;
             
             // Apply extinguishing intensity reduction
             if (this.isExtinguished) {
@@ -327,18 +380,20 @@ export class MyFire extends CGFobject {
             const materialIndex = Math.floor(adjustedHeight * 9);
             const clampedIndex = Math.max(0, Math.min(8, materialIndex));
             
-            // Apply material with safety check and transparency for extinguishing
+            // Apply material with safety check and transparency for effects
             if (this.fireMaterials && this.fireMaterials[clampedIndex]) {
-                // Modify material opacity for extinguishing effect
-                if (this.isExtinguished && visibilityFactor < 1.0) {
+                // Modify material opacity for various effects
+                const reductionFactor = Math.min(visibilityFactor, waterEffectMultiplier);
+                
+                if (reductionFactor < 1.0) {
                     // Create a temporary material with reduced opacity
                     const tempMaterial = new CGFappearance(this.scene);
                     
                     // Copy properties but reduce intensity
-                    tempMaterial.setAmbient(0.8 * visibilityFactor, 0.4 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
-                    tempMaterial.setDiffuse(1.0 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
-                    tempMaterial.setSpecular(0.4 * visibilityFactor, 0.3 * visibilityFactor, 0.1 * visibilityFactor, visibilityFactor);
-                    tempMaterial.setEmission(0.9 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
+                    tempMaterial.setAmbient(0.8 * reductionFactor, 0.4 * reductionFactor, 0.4 * reductionFactor, reductionFactor);
+                    tempMaterial.setDiffuse(1.0 * reductionFactor, 0.6 * reductionFactor, 0.2 * reductionFactor, reductionFactor);
+                    tempMaterial.setSpecular(0.4 * reductionFactor, 0.3 * reductionFactor, 0.1 * reductionFactor, reductionFactor);
+                    tempMaterial.setEmission(0.9 * reductionFactor, 0.6 * reductionFactor, 0.2 * reductionFactor, reductionFactor);
                     tempMaterial.setShininess(5.0);
                     
                     tempMaterial.apply();
@@ -388,15 +443,19 @@ export class MyFire extends CGFobject {
     drawEmbers(visibilityFactor = 1.0) {
         const s = this.scene;
         
-        // Apply ember material with reduced intensity for extinguishing
+        // Calculate combined visual factor (water effect + extinguishing)
+        const waterEffectMultiplier = this.currentVisualIntensity / this.baseIntensity;
+        let combinedFactor = Math.min(visibilityFactor, waterEffectMultiplier);
+        
+        // Apply ember material with reduced intensity for effects
         if (this.emberMaterial) {
-            if (this.isExtinguished && visibilityFactor < 1.0) {
+            if (combinedFactor < 1.0) {
                 // Create temporary material with reduced opacity
                 const tempMaterial = new CGFappearance(this.scene);
-                tempMaterial.setAmbient(1.0 * visibilityFactor, 0.4 * visibilityFactor, 0.1 * visibilityFactor, visibilityFactor);
-                tempMaterial.setDiffuse(1.0 * visibilityFactor, 0.6 * visibilityFactor, 0.2 * visibilityFactor, visibilityFactor);
-                tempMaterial.setSpecular(1.0 * visibilityFactor, 0.8 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
-                tempMaterial.setEmission(1.0 * visibilityFactor, 0.8 * visibilityFactor, 0.4 * visibilityFactor, visibilityFactor);
+                tempMaterial.setAmbient(1.0 * combinedFactor, 0.4 * combinedFactor, 0.1 * combinedFactor, combinedFactor);
+                tempMaterial.setDiffuse(1.0 * combinedFactor, 0.6 * combinedFactor, 0.2 * combinedFactor, combinedFactor);
+                tempMaterial.setSpecular(1.0 * combinedFactor, 0.8 * combinedFactor, 0.4 * combinedFactor, combinedFactor);
+                tempMaterial.setEmission(1.0 * combinedFactor, 0.8 * combinedFactor, 0.4 * combinedFactor, combinedFactor);
                 tempMaterial.setShininess(20.0);
                 tempMaterial.apply();
             } else {
@@ -407,14 +466,14 @@ export class MyFire extends CGFobject {
         for (let ember of this.embers) {
             s.pushMatrix();
             s.translate(ember.x, ember.y, ember.z);
-            s.scale(ember.scale * visibilityFactor, ember.scale * 2.5 * visibilityFactor, ember.scale * visibilityFactor); // Taller embers
+            s.scale(ember.scale * combinedFactor, ember.scale * 2.5 * combinedFactor, ember.scale * combinedFactor); // Taller embers
             
             // Add some rotation for variety
             s.rotate(this.time * ember.speed + ember.phase, 1, 1, 0);
             
             // Add pulsing effect
             const pulse = Math.sin(this.time * 4.0 + ember.phase) * 0.3 + 1.0;
-            s.scale(pulse * visibilityFactor, pulse * visibilityFactor, pulse * visibilityFactor);
+            s.scale(pulse * combinedFactor, pulse * combinedFactor, pulse * combinedFactor);
             
             ember.cylinder.display();
             s.popMatrix();
@@ -453,6 +512,7 @@ export class MyFire extends CGFobject {
     }
     
     setIntensity(intensity) {
-        this.intensity = Math.max(0.1, Math.min(3.0, intensity)); // Increased max intensity to 3.0
+        this.baseIntensity = Math.max(0.1, Math.min(3.0, intensity));
+        this.currentVisualIntensity = this.baseIntensity; // Reset visual intensity
     }
 }

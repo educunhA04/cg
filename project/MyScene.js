@@ -19,6 +19,7 @@ import { MyLake } from './MyLake.js';
  * - Comprehensive fire fighting system with continuous water effects
  * - Dynamic fire generation and management
  * - Real-time fire extinguishing with visual feedback
+ * - UPDATED: Enhanced helicopter state management for separate helipad/lake operations
  */
 export class MyScene extends CGFscene {
   constructor() {
@@ -442,15 +443,15 @@ export class MyScene extends CGFscene {
   }
 
   /**
-   * Determine current helicopter state for building helipad signaling
-   * @returns {string} Current helicopter state ('idle', 'takingOff', 'landing')
+   * UPDATED: Determine helicopter state specifically for building helipad signaling
+   * Only reacts to helipad-related operations, ignoring lake operations
+   * @returns {string} Helicopter state for building systems ('idle', 'takingOff', 'landing')
    */
   getHelicopterState() {
     if (!this.heli) return 'idle';
     
-    if (this.heli.isTakingOff) return 'takingOff';
-    if (this.heli.isLanding) return 'landing';
-    return 'idle';
+    // Use the new specific helipad operational state
+    return this.heli.getHelipadOperationalState();
   }
 
   /**

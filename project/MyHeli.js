@@ -15,6 +15,7 @@ import { CGFtexture } from '../lib/CGF.js';
  * - Fire detection and water dropping system
  * - Landing/takeoff sequences with proper altitude management
  * - Visual tilting effects during flight maneuvers
+ * - UPDATED: Separate landing states for helipad vs lake operations
  */
 export class MyHeli extends CGFobject {
   constructor(scene, initialPosition) {
@@ -61,8 +62,10 @@ export class MyHeli extends CGFobject {
     this.targetTiltAngle = 0;
     this.tiltSpeed = 0.05;
     
-    // Operational states
-    this.isLanding = false;
+    // UPDATED: Enhanced operational states with separate landing types
+    this.isLanding = false;           // Generic landing state (kept for compatibility)
+    this.isLandingAtHelipad = false;  // NEW: Specific helipad landing
+    this.isLandingAtLake = false;     // NEW: Specific lake landing
     this.isTakingOff = false;
     this.isonHelipad = true;
     this.isOnLake = false;
@@ -248,19 +251,22 @@ export class MyHeli extends CGFobject {
     // Continuously check for fires below helicopter
     this.checkFireProximity();
 
-    // Update rotor speed based on operational state
+    // UPDATED: Enhanced rotor speed logic with lake-specific behavior
     if (this.isTakingOff || (!this.isonHelipad && !this.isOnLake)) {
         this.targetRotorSpeed = 1; // Full speed when airborne
-    } else if (this.isLanding) {
-        this.targetRotorSpeed = 0.3; // Reduced speed during landing
-    } else if (this.isonHelipad || this.isOnLake) {
-        this.targetRotorSpeed = this.isFillingBucket ? 0.3 : 0; // Idle or off
+    } else if (this.isLandingAtHelipad) {
+        this.targetRotorSpeed = 0.3; // Reduced speed during helipad landing
+    } else if (this.isLandingAtLake || this.isOnLake) {
+        // NEW: Keep rotors spinning at lake for water operations
+        this.targetRotorSpeed = this.isFillingBucket ? 0.4 : 0.3;
+    } else if (this.isonHelipad) {
+        this.targetRotorSpeed = this.isFillingBucket ? 0.3 : 0; // Idle or off at helipad
     } else {
         this.targetRotorSpeed = 1;
     }
 
-    // Handle automatic navigation during landing sequence
-    if (this.isLanding && this.targetPosition) {
+    // UPDATED: Handle automatic navigation with specific landing types
+    if ((this.isLandingAtHelipad || this.isLandingAtLake) && this.targetPosition) {
       const distanceToTarget = Math.sqrt(
         Math.pow(this.position[0] - this.targetPosition[0], 2) +
         Math.pow(this.position[2] - this.targetPosition[2], 2)
@@ -312,8 +318,8 @@ export class MyHeli extends CGFobject {
     // Check proximity to lake for water collection
     this.checkIfOverLake();
 
-    // Handle takeoff and landing altitude changes
-    if (this.isTakingOff || this.isLanding) {
+    // UPDATED: Handle takeoff and landing altitude changes with specific states
+    if (this.isTakingOff || this.isLandingAtHelipad || this.isLandingAtLake) {
       if (this.isTakingOff) {
         const altitudeChange = (this.targetAltitude - this.altitude) * 0.8 * deltaTime;
         this.altitude += altitudeChange;
@@ -324,37 +330,52 @@ export class MyHeli extends CGFobject {
         }
       }
 
-      if (this.isLanding) {
+      if (this.isLandingAtHelipad) {
         const altitudeChange = (this.targetAltitude - this.altitude) * 0.8 * deltaTime;
         this.altitude += altitudeChange;
         
-        // Manage bucket deployment during landing approach
+        // Retract bucket during helipad approach
         const landingHeight = this.targetAltitude + 2;
         if (this.altitude > landingHeight) {
           this.bucketDeployed = true;
         } else {
-          // Start retracting bucket during final approach
+          // Start retracting bucket during final approach to helipad
           this.bucketDeployed = false;
         }
       }
 
-      // Check if target altitude reached
+      if (this.isLandingAtLake) {
+        const altitudeChange = (this.targetAltitude - this.altitude) * 0.8 * deltaTime;
+        this.altitude += altitudeChange;
+        
+        // Keep bucket deployed for lake operations
+        this.bucketDeployed = true;
+      }
+
+      // UPDATED: Check if target altitude reached with specific state handling
       if (Math.abs(this.altitude - this.targetAltitude) < 0.1) {
         this.altitude = this.targetAltitude;
+        
+        // Clear all landing states
         this.isTakingOff = false;
         this.isLanding = false;
+        this.isLandingAtHelipad = false;
+        this.isLandingAtLake = false;
 
-        // Determine final landing state
-        this.isonHelipad = Math.abs(this.altitude - this.initPosition[1]) < 0.1 && 
-                          !this.isOverLake;
-        this.isOnLake = Math.abs(this.altitude - (this.lakePosition.y + this.lakeHoverHeight)) < 0.1 && 
-                       this.isOverLake;
+        // Determine final landing state based on position
+        const isAtHelipadPosition = Math.abs(this.altitude - this.initPosition[1]) < 0.1 && 
+                                   !this.isOverLake;
+        const isAtLakePosition = Math.abs(this.altitude - (this.lakePosition.y + this.lakeHoverHeight)) < 0.1 && 
+                                this.isOverLake;
+
+        this.isonHelipad = isAtHelipadPosition;
+        this.isOnLake = isAtLakePosition;
 
         if (this.isonHelipad) {
           // Landing on helipad - reset to idle state
           this.tiltAngle = 0;
           this.velocity = [0, 0, 0];
-          this.targetRotorSpeed = 0;
+          this.targetRotorSpeed = 0; // Stop rotors at helipad
           this.bucketDeployed = false;
           this.bucketFull = false;
         }
@@ -363,7 +384,7 @@ export class MyHeli extends CGFobject {
           // Landing on lake - prepare for water collection
           this.tiltAngle = 0;
           this.velocity = [0, 0, 0];
-          this.targetRotorSpeed = 0.3; // Keep rotors spinning
+          this.targetRotorSpeed = 0.3; // Keep rotors spinning at lake
           this.bucketDeployed = true;
           
           // Start water collection process
@@ -393,7 +414,7 @@ export class MyHeli extends CGFobject {
     }
     
     // Calculate dynamic tilt for realistic flight dynamics
-    if (!this.isLanding && !this.isonHelipad && !this.isOnLake) {
+    if (!this.isLandingAtHelipad && !this.isLandingAtLake && !this.isonHelipad && !this.isOnLake) {
       const forwardSpeed = this.velocity[0] * Math.sin(this.angle) + this.velocity[2] * Math.cos(this.angle);
       
       // Calculate target tilt based on movement speed and direction
@@ -574,25 +595,42 @@ export class MyHeli extends CGFobject {
   }
 
   /**
-   * Initiate landing sequence to appropriate destination
+   * UPDATED: Enhanced land method with destination-specific logic
    */
   land() {
-      if (!this.bucketFull && !this.isOverLake && !this.isonHelipad && !this.isOnLake) {
-          this.flyToHelipad();
-          this.isLanding = true;
-      }
-      else if (this.isOverLake && !this.bucketFull && !this.isonHelipad && !this.isOnLake) {
-          this.flyToFillBucket();
-          this.isLanding = true;
-      }
+    // Determine closest destination
+    const distanceToHelipad = Math.sqrt(
+      Math.pow(this.position[0] - this.initPosition[0], 2) +
+      Math.pow(this.position[2] - this.initPosition[2], 2)
+    );
+    
+    const distanceToLake = Math.sqrt(
+      Math.pow(this.position[0] - this.lakePosition.x, 2) +
+      Math.pow(this.position[2] - this.lakePosition.z, 2)
+    );
+
+    // Land at closest destination based on current needs and position
+    if (!this.bucketFull && this.isOverLake && !this.isonHelipad && !this.isOnLake) {
+      // Need water and over lake - land at lake
+      this.flyToFillBucket();
+    } else if (!this.bucketFull && distanceToLake < distanceToHelipad && distanceToLake < 30) {
+      // Need water and closer to lake - go to lake
+      this.flyToFillBucket();
+    } else if (!this.isonHelipad && !this.isOnLake) {
+      // Default case - return to helipad
+      this.flyToHelipad();
+    }
   }
 
   /**
-   * Navigate to lake for water collection
+   * UPDATED: Navigate to lake for water collection with specific state
    */
   flyToFillBucket() {
-    if (!this.isonHelipad && !this.isLanding && !this.bucketFull) {
-      this.isLanding = true;
+    if (!this.isonHelipad && !this.isLandingAtLake && !this.bucketFull) {
+      this.isLanding = true;           // Keep for compatibility
+      this.isLandingAtLake = true;     // NEW: Specific lake landing state
+      this.isLandingAtHelipad = false; // Ensure helipad state is false
+      
       this.targetAltitude = this.lakePosition.y + this.lakeHoverHeight;
       this.targetPosition = [this.lakePosition.x, this.lakePosition.y, this.lakePosition.z];
       this.speed *= 0.5;
@@ -601,11 +639,14 @@ export class MyHeli extends CGFobject {
   }
 
   /**
-   * Navigate back to helipad
+   * UPDATED: Navigate back to helipad with specific state
    */
   flyToHelipad() {
-    if (!this.isonHelipad && !this.isLanding && !this.bucketFull) {
-      this.isLanding = true;
+    if (!this.isonHelipad && !this.isLandingAtHelipad && !this.bucketFull) {
+      this.isLanding = true;             // Keep for compatibility
+      this.isLandingAtHelipad = true;    // NEW: Specific helipad landing state
+      this.isLandingAtLake = false;      // Ensure lake state is false
+      
       this.targetAltitude = this.initPosition[1];
       this.targetPosition = [...this.initPosition];
       this.speed *= 0.5;
@@ -628,6 +669,8 @@ export class MyHeli extends CGFobject {
       this.isonHelipad = true;
       this.isOnLake = false;
       this.isLanding = false;
+      this.isLandingAtHelipad = false;
+      this.isLandingAtLake = false;
       this.isTakingOff = false;
       this.isFillingBucket = false;
       
@@ -659,15 +702,37 @@ export class MyHeli extends CGFobject {
   }
 
   /**
-   * Check if helicopter is at helipad position
-   * @returns {boolean} True if at helipad
+   * NEW: Check if helicopter is currently at or near helipad
+   * @returns {boolean} True if at helipad position
    */
   checkAtHelipad() {
     const distance = Math.sqrt(
       Math.pow(this.position[0] - this.initPosition[0], 2) +
       Math.pow(this.position[2] - this.initPosition[2], 2)
     );
+    return distance <= 5; // Within 5 units of helipad
+  }
+
+  /**
+   * Check if helicopter is at helipad position
+   * @returns {boolean} True if at helipad
+   */
+  checkAtHelipadOld() {
+    const distance = Math.sqrt(
+      Math.pow(this.position[0] - this.initPosition[0], 2) +
+      Math.pow(this.position[2] - this.initPosition[2], 2)
+    );
     return distance <= 3;
+  }
+
+  /**
+   * NEW: Get specific helicopter operational state for building systems
+   * @returns {string} Specific state for building helipad signaling
+   */
+  getHelipadOperationalState() {
+    if (this.isTakingOff && this.checkAtHelipad()) return 'takingOff';
+    if (this.isLandingAtHelipad) return 'landing';
+    return 'idle';
   }
 
   /**
@@ -684,7 +749,12 @@ export class MyHeli extends CGFobject {
       fireBelow: this.fireBelow,
       bucketDeployed: this.bucketDeployed,
       bucketFull: this.bucketFull,
-      isFillingBucket: this.isFillingBucket
+      isFillingBucket: this.isFillingBucket,
+      
+      // NEW: Specific operational states
+      isLandingAtHelipad: this.isLandingAtHelipad,
+      isLandingAtLake: this.isLandingAtLake,
+      helipadOperationalState: this.getHelipadOperationalState()
     };
   }
 
